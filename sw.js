@@ -1,4 +1,4 @@
-const IMAGES = /art\.gametdb\.com|steamstatic\.com|upload\.wikimedia\.org/;
+const IMAGES = /images\.launchbox-app\.com|wsrv\.nl/;
 self.addEventListener('fetch', e => {
   if(!IMAGES.test(e.request.url)) return;
   e.respondWith(caches.open('covers-v1').then(async cache => {

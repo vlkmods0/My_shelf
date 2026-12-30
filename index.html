@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Игровая полка</title>
-<link rel="preconnect" href="https://art.gametdb.com">
-<link rel="preconnect" href="https://cdn.cloudflare.steamstatic.com">
-<link rel="preconnect" href="https://upload.wikimedia.org">
+<link rel="preconnect" href="https://wsrv.nl">
+<link rel="preconnect" href="https://images.launchbox-app.com">
 <style>
 *{box-sizing:border-box;margin:0}
 body{--c:#e60012;min-height:100vh;color:#fff;font:16px system-ui,sans-serif;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--c) 45%,#15121f),#0c0a12 70%) fixed}
@@ -76,7 +75,7 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
   <h2 id="title"></h2>
   <div id="stage"><div id="box"></div></div>
   <p id="hint"></p>
-  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="full">Обложка целиком</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
+  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
 </dialog>
 <dialog id="add">
   <h2>Добавить свою игру</h2>
@@ -93,13 +92,11 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
 const $ = id => document.getElementById(id);
 const P = {
   my:{name:'★ Моя полка', color:'#c77d00', media:'диск'},
-  switch:{name:'Switch', color:'#e60012', media:'картридж', ids:{AAAAA:'The Legend of Zelda: Breath of the Wild',AXN7A:'The Legend of Zelda: Tears of the Kingdom',BDGEA:'The Legend of Zelda: Echoes of Wisdom',AABPA:'Mario Kart 8 Deluxe',AAACA:'Super Mario Odyssey',ACBAA:'Animal Crossing: New Horizons'}},
-  ps4:{name:'PS4', color:'#1746b5', media:'диск', wiki:['God of War (2018 video game)','Bloodborne',"Uncharted 4: A Thief's End",'The Last of Us Part II','Ghost of Tsushima','Red Dead Redemption 2','The Witcher 3: Wild Hunt','Persona 5']},
-  ps5:{name:'PS5', color:'#2f7cf6', media:'диск', wiki:['God of War Ragnarök','Astro Bot',"Demon's Souls (2020 video game)","Marvel's Spider-Man 2",'Horizon Forbidden West','Elden Ring','Returnal','Final Fantasy XVI']},
-  steam:{name:'Steam', color:'#1b86b8', media:'диск', ids:{1245620:'Elden Ring',1091500:'Cyberpunk 2077',271590:'Grand Theft Auto V',1174180:'Red Dead Redemption 2',292030:'The Witcher 3',620:'Portal 2',413150:'Stardew Valley',1145360:'Hades',367520:'Hollow Knight',730:'Counter-Strike 2',570:'Dota 2',105600:'Terraria'}}
+  switch:{name:'Switch', color:'#e60012', media:'картридж'},
+  ps4:{name:'PS4', color:'#1746b5', media:'диск'},
+  ps5:{name:'PS5', color:'#2f7cf6', media:'диск'},
+  steam:{name:'PC / Steam', color:'#1b86b8', media:'диск'}
 };
-const gdb = (type,id) => `https://art.gametdb.com/switch/${type}/US/${id}.jpg`;
-const stm = (id,file) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/${file}`;
 let tab = 'switch', req = 0, own = [];
 try{ own = JSON.parse(localStorage.getItem('own-games')) || []; }catch{}
 let saved = [];
@@ -117,9 +114,10 @@ function load(list, ok, fail){
   i.onerror = () => load(list.slice(1), ok, fail);
   i.src = list[0];
 }
-const covers = g => g.plat === 'switch' && g.id ? [gdb('coverM',g.id), gdb('cover',g.id)]
-  : g.id ? [stm(g.id,'library_600x900.jpg'), stm(g.id,'header.jpg')] : g.img ? [g.img] : [];
-
+// wsrv.nl отдаёт уменьшенную копию, оригинал остаётся запасным
+const sized = (url, w) => !url ? [] : url.includes('images.launchbox-app.com')
+  ? [`https://wsrv.nl/?url=${encodeURIComponent(url.replace('https://',''))}&w=${w}&output=webp`, url] : [url];
+const covers = g => sized(g.img, 300);
 // обложки грузятся только когда коробка подходит к экрану
 const seen = new IntersectionObserver(list => list.forEach(e => {
   if(!e.isIntersecting) return;
@@ -141,35 +139,33 @@ function render(games){
   }));
 }
 
-async function wiki(params){
-  const url = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({action:'query',format:'json',origin:'*',prop:'pageimages|description',piprop:'thumbnail',pithumbsize:500,pilicense:'any',pilimit:50,...params});
-  try{ const c = localStorage.getItem(url); if(c) return JSON.parse(c); }catch{}
-  const r = await fetch(url);
-  if(!r.ok) throw Error(r.status);
-  const d = (await r.json()).query || {};
-  try{ localStorage.setItem(url, JSON.stringify(d)); }catch{}
-  return d;
+const db = {};
+function games(plat){
+  return db[plat] ||= fetch(`data/${plat}.json`).then(r => { if(!r.ok) throw 0; return r.json(); }).then(rows => rows.map(([id,name,...files]) => {
+    const [img,back,spine,media] = files.map(f => f && 'https://images.launchbox-app.com/' + f);
+    return {id,name,img,back,spine,media,plat};
+  })).catch(e => { delete db[plat]; throw e; });
 }
+const norm = t => t.toLowerCase().replace(/[^a-zа-я0-9]+/g, ' ').trim();
 
 async function home(){
-  const n = ++req, plat = tab, p = P[plat];
+  const n = ++req, plat = tab, q = norm($('q').value);
+  const match = g => norm(g.name).includes(q);
   $('msg').textContent = '';
   if(plat === 'my'){
-    const list = shelfList();
-    if(!list.length) $('msg').textContent = 'Полка пустая. Открой любую игру и нажми «★ На мою полку».';
+    const list = saved.concat(own).filter(match);
+    if(!list.length) $('msg').textContent = 'Здесь пусто. Открой игру и нажми «★ На мою полку».';
     return render(list);
   }
-  if(p.ids) return render(mine(plat).concat(Object.entries(p.ids).map(([id,name]) => ({id,name,plat}))));
-  const list = p.wiki.map(t => ({name:t.replace(/ \(.*\)/,''), title:t, plat}));
-  render(mine(plat).concat(list));
+  render(mine(plat).filter(match));
+  $('msg').textContent = 'Загружаю каталог…';
   try{
-    const d = await wiki({titles:p.wiki.join('|'), redirects:1});
+    const all = await games(plat);
     if(n !== req) return;
-    const moved = Object.fromEntries([...(d.normalized||[]), ...(d.redirects||[])].map(x => [x.from,x.to]));
-    const img = Object.fromEntries(Object.values(d.pages||{}).map(x => [x.title, x.thumbnail?.source]));
-    list.forEach(g => g.img = img[moved[g.title] || g.title]);
-    render(mine(plat).concat(list));
-  }catch{ if(n === req) $('msg').textContent = 'Обложки не загрузились. Проверь интернет и нажми на вкладку ещё раз.'; }
+    const found = all.filter(match);
+    render(mine(plat).filter(match).concat(found.slice(0,60)));
+    $('msg').textContent = found.length ? `Игр: ${found.length}${found.length > 60 ? ', показаны первые 60. Уточни поиск.' : ''}` : 'Ничего не нашлось. Напиши название на английском.';
+  }catch{ if(n === req) $('msg').textContent = 'Каталог ещё не собран. Запусти на GitHub сборку во вкладке Actions.'; }
 }
 
 function select(k){
@@ -185,32 +181,12 @@ for(const k in P){
   $('tabs').append(b);
 }
 
-$('form').onsubmit = async e => {
-  e.preventDefault();
-  const q = $('q').value.trim(), plat = tab, n = ++req, p = P[plat];
-  $('q').blur();
-  if(!q) return home();
-  if(plat === 'my'){
-    const list = shelfList(q);
-    $('msg').textContent = list.length ? '' : 'На твоей полке такой игры нет. Найди её на вкладке консоли и сохрани.';
-    return render(list);
-  }
-  const local = Object.entries(p.ids||{}).filter(([,v]) => v.toLowerCase().includes(q.toLowerCase())).map(([id,name]) => ({id,name,plat})).concat(mine(plat,q));
-  render(local);
-  $('msg').textContent = 'Ищу…';
-  try{
-    const d = await wiki({generator:'search', gsrsearch:`${q} ${plat === 'steam' ? 'PC' : p.name} video game`, gsrlimit:30});
-    if(n !== req) return;
-    const web = Object.values(d.pages||{}).sort((a,b) => a.index-b.index)
-      .filter(x => x.thumbnail && /\bgame\b/i.test(x.description||'') && !local.some(g => g.name === x.title))
-      .map(x => ({name:x.title, img:x.thumbnail.source, plat}));
-    render(local.concat(web));
-    $('msg').textContent = local.length + web.length ? '' : 'Ничего не нашлось. Напиши название на английском.';
-  }catch{ if(n === req) $('msg').textContent = 'Нет связи с Википедией. Проверь интернет и повтори поиск.'; }
-};
+$('form').onsubmit = e => { e.preventDefault(); $('q').blur(); home(); };
+let timer;
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(home, 250); };
 
 /* ---------- коробка и распаковка ---------- */
-let game, stage, rx, ry, wrap, art, audio, W, H;
+let game, stage, rx, ry, big = {}, art, audio, W, H;
 function sound(freq, time, type='triangle'){
   try{
     audio ||= new AudioContext();
@@ -239,20 +215,18 @@ function build(){
   const D = H*.075, box = $('box'), p = P[game.plat];
   box.replaceChildren();
   Object.assign(box.style, {width:W+'px', height:H+'px'});
-  const bw = wrap ? H*wrap.width/wrap.height : 0;
   const back = el('f back', box, {transform:`rotateY(180deg) translateZ(${D/2}px)`});
-  if(wrap) paint(back, wrap.src, `${bw}px ${H}px`, 'left');
-  else if(game.back) paint(back, game.back, 'cover');
-  else back.append(game.name, document.createElement('hr'), `Коллекционное издание для полки ${p.name}`);
+  if(game.back) paint(back, big.back);
+  else back.append(game.name, document.createElement('hr'), 'Задней обложки в базе нет');
   const spine = el('f', box, {width:D+'px', left:-D/2+'px', transform:'rotateY(-90deg)', backgroundColor:p.color, writingMode:'vertical-rl', fontSize:D*.5+'px', textAlign:'center'});
-  if(wrap) paint(spine, wrap.src, `${bw}px ${H}px`, 'center'); else spine.textContent = game.name;
+  if(game.spine) paint(spine, big.spine); else spine.textContent = game.name;
   el('f', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
   for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f', box, {height:D+'px', top:top+'px', transform:t});
   const tray = el('f tray', box, {transform:`translateZ(${D/2-3}px)`, transformStyle:'preserve-3d', backfaceVisibility:'hidden'});
-  paint(el('media ' + (game.plat === 'switch' ? 'cart' : 'disc'), tray), art);
+  paint(el('media ' + (game.plat === 'switch' ? 'cart' : 'disc'), tray), big.media || art);
   const lid = el('', box); lid.id = 'lid';
   const front = el('f', lid, {transform:`translateZ(${D/2}px)`});
-  if(wrap) paint(front, wrap.src, `${bw}px ${H}px`, 'right'); else { paint(front, art, 'cover'); if(!art) front.textContent = game.name; }
+  paint(front, art, '100% 100%'); if(!art) front.textContent = game.name;
   const inside = el('f paper', lid, {transform:`rotateY(180deg) translateZ(${-D/2+1}px)`});
   inside.append(game.name, document.createElement('hr'), 'Буклет коллекционера. Приятной игры!');
   el('f film' + (stage ? ' torn' : ''), lid, {marginTop:0, transform:`translateZ(${D/2+2}px)`});
@@ -287,22 +261,18 @@ function next(){
 }
 
 function open(g){
-  game = g; stage = 0; rx = -6; ry = -28; wrap = null; art = g.img;
+  game = g; stage = 0; rx = -6; ry = -28; art = null; big = {};
   $('title').textContent = g.name;
-  $('full').hidden = true;
   $('del').hidden = !g.own;
   $('keep').hidden = !!g.own;
   label();
   $('dlg').showModal(); build(); ui();
-  load(covers(g), i => { if(game === g){ art = i.src; build(); } });
-  if(g.plat === 'switch' && g.id) load([gdb('coverfullHQ',g.id), gdb('coverfull',g.id)], i => {
-    if(game !== g) return;
-    wrap = i; $('full').hidden = false; build();
-  });
+  const get = (url, set) => load(sized(url, 900), i => { if(game === g){ set(i.src); build(); } });
+  get(g.img, u => art = u);
+  for(const k of ['back','spine','media']) get(g[k], u => big[k] = u);
 }
 $('step').onclick = next;
 $('flip').onclick = () => { ry += 180; turn(); };
-$('full').onclick = () => window.open(wrap.src, '_blank');
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclose = () => game = null;
 
@@ -361,7 +331,7 @@ $('del').onclick = () => {
 $('keep').onclick = () => {
   const has = saved.some(g => key(g) === key(game));
   const list = has ? saved.filter(g => key(g) !== key(game))
-    : [{id:game.id, name:game.name, plat:game.plat, img:game.img || art}, ...saved];
+    : [{id:game.id, name:game.name, plat:game.plat, img:game.img, back:game.back, spine:game.spine, media:game.media}, ...saved];
   try{ localStorage.setItem('saved-games', JSON.stringify(list)); }
   catch{ $('hint').textContent = 'Не получилось сохранить: память браузера заполнена или закрыта.'; return; }
   saved = list; label();
