@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Игровая полка</title>
+<link rel="preconnect" href="https://art.gametdb.com">
+<link rel="preconnect" href="https://cdn.cloudflare.steamstatic.com">
+<link rel="preconnect" href="https://upload.wikimedia.org">
+<style>
+*{box-sizing:border-box;margin:0}
+body{--c:#e60012;min-height:100vh;color:#fff;font:16px system-ui,sans-serif;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--c) 45%,#15121f),#0c0a12 70%) fixed}
+header{position:sticky;top:0;z-index:2;padding:12px;background:#0c0a12e6;display:flex;flex-direction:column;align-items:center;gap:10px}
+nav,form,.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+form{width:100%;max-width:560px;flex-wrap:nowrap}
+input,button{font:inherit;color:#fff;background:#ffffff1c;border:0;border-radius:99px;padding:10px 16px;cursor:pointer}
+input{flex:1;min-width:0;cursor:text}
+nav button[aria-pressed=true],.main{background:var(--c);font-weight:700}
+main{max-width:1100px;margin:auto;padding:8px 10px 60px}
+#msg{text-align:center;min-height:22px;opacity:.8}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+.game{background:none;border-radius:0;padding:22px 9px 0;display:flex;flex-direction:column;align-items:center}
+.case{width:100%;max-width:150px;aspect-ratio:2/3;border-radius:5px;border-top:9px solid var(--c);background:#2a2635 center/cover;box-shadow:inset 3px 0 #fff5,8px 6px 14px #000a;display:grid;place-items:center;font-size:13px;padding:6px;transition:transform .25s}
+.game:hover .case,.game:focus-visible .case{transform:perspective(600px) rotateY(-18deg) translateY(-12px)}
+.plank{align-self:stretch;margin:0 -9px;height:18px;background:linear-gradient(#d9a066 35%,#6d4322 35%,#3f2613);box-shadow:0 10px 16px #000a}
+.name{font-size:12px;padding:12px 0 0;height:46px;overflow:hidden}
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;color:#fff;text-align:center;padding:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 40%,#1b1728),#08070d 70%)}
+dialog[open]{display:flex;flex-direction:column;gap:8px}
+#stage{flex:1;min-height:0;display:grid;place-items:center;perspective:1400px;touch-action:none;user-select:none;cursor:grab;overflow:hidden}
+#box,#lid{transform-style:preserve-3d;position:relative}
+#box{transition:transform .12s}
+#lid{position:absolute;inset:0;transform-origin:left;transition:transform .9s cubic-bezier(.6,0,.2,1)}
+.f{position:absolute;top:0;left:0;width:100%;height:100%;backface-visibility:hidden;background:#24202f no-repeat;border-radius:4px;border:1px solid #fff4}
+.back{padding:16px;font-size:13px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.tray{background:#15131c;border:6px solid var(--c);display:grid;place-items:center}
+.paper{background:#eee;color:#222;padding:18px;display:grid;place-content:center;gap:10px}
+.media{width:58%;aspect-ratio:1;border-radius:50%;background-size:cover;background-position:center;box-shadow:0 0 0 3px #ccc,0 6px 12px #000;transition:transform .8s;position:relative}
+.disc::after{content:"";position:absolute;inset:40%;border-radius:50%;background:#15131c;border:5px solid #ccc}
+.cart{aspect-ratio:21/31;width:34%;border-radius:6px 6px 14px 14px;border:7px solid #333;border-top-width:16px}
+.out .media{transform:translateZ(120px) rotateY(360deg) scale(1.35)}
+.film{background:linear-gradient(115deg,#fff1 30%,#fff8 45%,#fff0 55%,#fff3);transform:translateZ(2px);transition:clip-path .7s,opacity .7s}
+.torn{clip-path:inset(0 0 0 100%);opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* шкаф */
+header{backdrop-filter:blur(12px);background:#0c0a12b3;box-shadow:0 2px 0 var(--c),0 8px 30px color-mix(in srgb,var(--c) 45%,transparent)}
+nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%);box-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px #fff8;text-shadow:0 1px 3px #000a}
+#shelf:not(:empty){margin-top:14px;border:14px solid #5a3519;border-image:linear-gradient(100deg,#8a5a30,#3b220f 30%,#a06b3a 55%,#43260f) 14;box-shadow:0 30px 60px #000c,inset 0 0 50px #000d;background:repeating-linear-gradient(90deg,#0000 0 58px,#0007 58px 60px,#ffffff0a 60px 62px),repeating-linear-gradient(93deg,#3a2414 0 7px,#44291666 7px 13px,#2f1c0f 13px 23px)}
+.game{position:relative;padding-top:34px;background:radial-gradient(ellipse 75% 60% at 50% 0,#ffe2a840,#0000 70%)}
+.case{position:relative;z-index:1;transform-style:preserve-3d;transform:perspective(700px) rotateY(16deg);width:84%;box-shadow:10px 6px 16px #000c;transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .35s}
+.case::before{content:"";position:absolute;left:0;top:-9px;bottom:0;width:18px;transform-origin:left;transform:rotateY(90deg);background:linear-gradient(90deg,#0006,#0000),var(--c)}
+.case::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff0 25%,#fff5 42%,#fff0 50%) right/300% 100%;box-shadow:inset 4px 0 6px -2px #fff8;transition:background-position .7s}
+.game:hover .case,.game:focus-visible .case{transform:perspective(700px) rotateY(30deg) translateY(-18px) scale(1.07);box-shadow:16px 22px 26px #000b,0 0 26px color-mix(in srgb,var(--c) 80%,transparent)}
+.game:hover .case::after{background-position:left}
+.plank{height:30px;border-top:10px solid #e0ab6c;background:repeating-linear-gradient(90deg,#0000 0 37px,#0003 37px 39px),linear-gradient(#b87f48,#6d4322 60%,#2c1a0b);box-shadow:0 14px 18px #000d,inset 0 -3px 4px #ffd89a66}
+.name{font-weight:600;text-shadow:0 2px 4px #000}
+/* витрина */
+#stage{position:relative;background:conic-gradient(from 160deg at 50% -10%,#0000,#fff2 20deg,#0000 40deg)}
+#stage::after{content:"";position:absolute;bottom:3%;width:min(70vw,380px);height:44px;border-radius:50%;background:radial-gradient(closest-side,#000d,color-mix(in srgb,var(--c) 35%,transparent) 65%,#0000);pointer-events:none}
+#box{z-index:1;animation:float 4s ease-in-out infinite alternate}
+@keyframes float{to{translate:0 -12px}}
+.back::after,#lid>.f:first-child::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff4,#fff0 30% 65%,#fff2 75%,#0004);box-shadow:inset 6px 0 8px -3px #fff9;pointer-events:none}
+.disc{box-shadow:0 0 0 3px #ddd,0 0 34px #fff6,0 10px 18px #000}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0000,#7ff6,#0000 25%,#f7f5,#0000 50%,#ff76,#0000 75%);mix-blend-mode:screen}
+.spark{position:fixed;left:50%;top:45%;width:9px;height:9px;border-radius:2px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#box{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <nav id="tabs"></nav>
+  <form id="form"><input id="q" placeholder="Название на английском" aria-label="Поиск"><button class="main">Найти</button><button type="button" id="plus">+ Своя</button></form>
+</header>
+<main><p id="msg"></p><div id="shelf"></div></main>
+<dialog id="dlg">
+  <h2 id="title"></h2>
+  <div id="stage"><div id="box"></div></div>
+  <p id="hint"></p>
+  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="full">Обложка целиком</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
+</dialog>
+<dialog id="add">
+  <h2>Добавить свою игру</h2>
+  <form id="addform" style="flex-direction:column;margin:auto">
+    <input name="title" placeholder="Название игры" required maxlength="80" style="flex:none">
+    <label>Передняя обложка<br><input type="file" name="front" accept="image/*" required style="width:100%"></label>
+    <label>Задняя (не обязательно)<br><input type="file" name="back" accept="image/*" style="width:100%"></label>
+    <p id="adderr"></p>
+    <button class="main">Поставить на полку</button>
+    <button type="button" id="cancel">Отмена</button>
+  </form>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const P = {
+  my:{name:'★ Моя полка', color:'#c77d00', media:'диск'},
+  switch:{name:'Switch', color:'#e60012', media:'картридж', ids:{AAAAA:'The Legend of Zelda: Breath of the Wild',AXN7A:'The Legend of Zelda: Tears of the Kingdom',BDGEA:'The Legend of Zelda: Echoes of Wisdom',AABPA:'Mario Kart 8 Deluxe',AAACA:'Super Mario Odyssey',ACBAA:'Animal Crossing: New Horizons'}},
+  ps4:{name:'PS4', color:'#1746b5', media:'диск', wiki:['God of War (2018 video game)','Bloodborne',"Uncharted 4: A Thief's End",'The Last of Us Part II','Ghost of Tsushima','Red Dead Redemption 2','The Witcher 3: Wild Hunt','Persona 5']},
+  ps5:{name:'PS5', color:'#2f7cf6', media:'диск', wiki:['God of War Ragnarök','Astro Bot',"Demon's Souls (2020 video game)","Marvel's Spider-Man 2",'Horizon Forbidden West','Elden Ring','Returnal','Final Fantasy XVI']},
+  steam:{name:'Steam', color:'#1b86b8', media:'диск', ids:{1245620:'Elden Ring',1091500:'Cyberpunk 2077',271590:'Grand Theft Auto V',1174180:'Red Dead Redemption 2',292030:'The Witcher 3',620:'Portal 2',413150:'Stardew Valley',1145360:'Hades',367520:'Hollow Knight',730:'Counter-Strike 2',570:'Dota 2',105600:'Terraria'}}
+};
+const gdb = (type,id) => `https://art.gametdb.com/switch/${type}/US/${id}.jpg`;
+const stm = (id,file) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/${file}`;
+let tab = 'switch', req = 0, own = [];
+try{ own = JSON.parse(localStorage.getItem('own-games')) || []; }catch{}
+let saved = [];
+try{ saved = JSON.parse(localStorage.getItem('saved-games')) || []; }catch{}
+const key = g => g.own ? 'own' + g.own : g.plat + ':' + (g.id || g.name);
+const shelfList = (q='') => saved.concat(own).filter(g => g.name.toLowerCase().includes(q.toLowerCase()));
+const label = () => $('keep').textContent = saved.some(g => key(g) === key(game)) ? 'Убрать с полки' : '★ На мою полку';
+const mine = (plat, q='') => own.filter(g => g.plat === plat && g.name.toLowerCase().includes(q.toLowerCase()));
+
+function load(list, ok, fail){
+  if(!list.length) return fail && fail();
+  const i = new Image();
+  i.decoding = 'async';
+  i.onload = () => ok(i);
+  i.onerror = () => load(list.slice(1), ok, fail);
+  i.src = list[0];
+}
+const covers = g => g.plat === 'switch' && g.id ? [gdb('coverM',g.id), gdb('cover',g.id)]
+  : g.id ? [stm(g.id,'library_600x900.jpg'), stm(g.id,'header.jpg')] : g.img ? [g.img] : [];
+
+// обложки грузятся только когда коробка подходит к экрану
+const seen = new IntersectionObserver(list => list.forEach(e => {
+  if(!e.isIntersecting) return;
+  seen.unobserve(e.target);
+  load(covers(e.target.game), i => { e.target.style.backgroundImage = `url("${i.src}")`; e.target.textContent = ''; });
+}), {rootMargin:'300px'});
+
+function render(games){
+  seen.disconnect();
+  $('shelf').replaceChildren(...games.map(g => {
+    const b = document.createElement('button');
+    b.className = 'game';
+    b.innerHTML = '<div class="case"></div><div class="plank"></div><div class="name"></div>';
+    b.firstChild.textContent = b.lastChild.textContent = g.name;
+    b.firstChild.game = g;
+    seen.observe(b.firstChild);
+    b.onclick = () => open(g);
+    return b;
+  }));
+}
+
+async function wiki(params){
+  const url = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({action:'query',format:'json',origin:'*',prop:'pageimages|description',piprop:'thumbnail',pithumbsize:500,pilicense:'any',pilimit:50,...params});
+  try{ const c = localStorage.getItem(url); if(c) return JSON.parse(c); }catch{}
+  const r = await fetch(url);
+  if(!r.ok) throw Error(r.status);
+  const d = (await r.json()).query || {};
+  try{ localStorage.setItem(url, JSON.stringify(d)); }catch{}
+  return d;
+}
+
+async function home(){
+  const n = ++req, plat = tab, p = P[plat];
+  $('msg').textContent = '';
+  if(plat === 'my'){
+    const list = shelfList();
+    if(!list.length) $('msg').textContent = 'Полка пустая. Открой любую игру и нажми «★ На мою полку».';
+    return render(list);
+  }
+  if(p.ids) return render(mine(plat).concat(Object.entries(p.ids).map(([id,name]) => ({id,name,plat}))));
+  const list = p.wiki.map(t => ({name:t.replace(/ \(.*\)/,''), title:t, plat}));
+  render(mine(plat).concat(list));
+  try{
+    const d = await wiki({titles:p.wiki.join('|'), redirects:1});
+    if(n !== req) return;
+    const moved = Object.fromEntries([...(d.normalized||[]), ...(d.redirects||[])].map(x => [x.from,x.to]));
+    const img = Object.fromEntries(Object.values(d.pages||{}).map(x => [x.title, x.thumbnail?.source]));
+    list.forEach(g => g.img = img[moved[g.title] || g.title]);
+    render(mine(plat).concat(list));
+  }catch{ if(n === req) $('msg').textContent = 'Обложки не загрузились. Проверь интернет и нажми на вкладку ещё раз.'; }
+}
+
+function select(k){
+  tab = k;
+  document.body.style.setProperty('--c', P[k].color);
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  $('q').value = '';
+  home();
+}
+for(const k in P){
+  const b = document.createElement('button');
+  b.textContent = P[k].name; b.dataset.k = k; b.onclick = () => select(k);
+  $('tabs').append(b);
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(), plat = tab, n = ++req, p = P[plat];
+  $('q').blur();
+  if(!q) return home();
+  if(plat === 'my'){
+    const list = shelfList(q);
+    $('msg').textContent = list.length ? '' : 'На твоей полке такой игры нет. Найди её на вкладке консоли и сохрани.';
+    return render(list);
+  }
+  const local = Object.entries(p.ids||{}).filter(([,v]) => v.toLowerCase().includes(q.toLowerCase())).map(([id,name]) => ({id,name,plat})).concat(mine(plat,q));
+  render(local);
+  $('msg').textContent = 'Ищу…';
+  try{
+    const d = await wiki({generator:'search', gsrsearch:`${q} ${plat === 'steam' ? 'PC' : p.name} video game`, gsrlimit:30});
+    if(n !== req) return;
+    const web = Object.values(d.pages||{}).sort((a,b) => a.index-b.index)
+      .filter(x => x.thumbnail && /\bgame\b/i.test(x.description||'') && !local.some(g => g.name === x.title))
+      .map(x => ({name:x.title, img:x.thumbnail.source, plat}));
+    render(local.concat(web));
+    $('msg').textContent = local.length + web.length ? '' : 'Ничего не нашлось. Напиши название на английском.';
+  }catch{ if(n === req) $('msg').textContent = 'Нет связи с Википедией. Проверь интернет и повтори поиск.'; }
+};
+
+/* ---------- коробка и распаковка ---------- */
+let game, stage, rx, ry, wrap, art, audio, W, H;
+function sound(freq, time, type='triangle'){
+  try{
+    audio ||= new AudioContext();
+    const o = audio.createOscillator(), v = audio.createGain();
+    o.type = type; o.frequency.value = freq;
+    v.gain.setValueAtTime(.12, audio.currentTime);
+    v.gain.exponentialRampToValueAtTime(.001, audio.currentTime+time);
+    o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+time);
+  }catch{}
+}
+function el(cls, parent, style={}){
+  const d = document.createElement('div');
+  d.className = cls; Object.assign(d.style, style); parent.append(d);
+  return d;
+}
+function paint(node, url, size='100% 100%', pos='center'){
+  if(url) Object.assign(node.style, {backgroundImage:`url("${url}")`, backgroundSize:size, backgroundPosition:pos});
+}
+const turn = () => {
+  const open = stage > 1;
+  $('box').style.transform = open ? `translateX(${W*.42}px) scale(.82) rotateX(8deg)` : `rotateX(${rx}deg) rotateY(${ry}deg)`;
+};
+
+function build(){
+  H = Math.min(innerHeight*.56, 460, innerWidth*.74); W = H*.62;
+  const D = H*.075, box = $('box'), p = P[game.plat];
+  box.replaceChildren();
+  Object.assign(box.style, {width:W+'px', height:H+'px'});
+  const bw = wrap ? H*wrap.width/wrap.height : 0;
+  const back = el('f back', box, {transform:`rotateY(180deg) translateZ(${D/2}px)`});
+  if(wrap) paint(back, wrap.src, `${bw}px ${H}px`, 'left');
+  else if(game.back) paint(back, game.back, 'cover');
+  else back.append(game.name, document.createElement('hr'), `Коллекционное издание для полки ${p.name}`);
+  const spine = el('f', box, {width:D+'px', left:-D/2+'px', transform:'rotateY(-90deg)', backgroundColor:p.color, writingMode:'vertical-rl', fontSize:D*.5+'px', textAlign:'center'});
+  if(wrap) paint(spine, wrap.src, `${bw}px ${H}px`, 'center'); else spine.textContent = game.name;
+  el('f', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
+  for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f', box, {height:D+'px', top:top+'px', transform:t});
+  const tray = el('f tray', box, {transform:`translateZ(${D/2-3}px)`, transformStyle:'preserve-3d', backfaceVisibility:'hidden'});
+  paint(el('media ' + (game.plat === 'switch' ? 'cart' : 'disc'), tray), art);
+  const lid = el('', box); lid.id = 'lid';
+  const front = el('f', lid, {transform:`translateZ(${D/2}px)`});
+  if(wrap) paint(front, wrap.src, `${bw}px ${H}px`, 'right'); else { paint(front, art, 'cover'); if(!art) front.textContent = game.name; }
+  const inside = el('f paper', lid, {transform:`rotateY(180deg) translateZ(${-D/2+1}px)`});
+  inside.append(game.name, document.createElement('hr'), 'Буклет коллекционера. Приятной игры!');
+  el('f film' + (stage ? ' torn' : ''), lid, {marginTop:0, transform:`translateZ(${D/2+2}px)`});
+  if(stage > 1) lid.style.transform = 'rotateY(-165deg)';
+  if(stage > 2) tray.classList.add('out');
+  turn();
+}
+
+function ui(){
+  const m = P[game.plat].media;
+  $('step').textContent = ['Сорвать плёнку','Открыть коробку',`Достать ${m}`,'Запаковать заново'][stage];
+  $('hint').textContent = ['Новая, в плёнке. Проведи по ней или нажми кнопку.','Покрути и открой коробку.',`Внутри ${m}.`,'Распаковано!'][stage];
+  $('flip').hidden = stage > 1;
+}
+// конфетти при распаковке
+function burst(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for(let i = 0; i < 60; i++){
+    const d = el('spark', $('dlg'), {background:['#fff','#ffd54a',P[game.plat].color][i%3]});
+    const a = Math.random()*Math.PI*2, r = 90 + Math.random()*260;
+    d.animate([{transform:'none',opacity:1}, {transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+120}px) rotate(${r*3}deg)`,opacity:0}],
+      {duration:700+Math.random()*800, easing:'cubic-bezier(.1,.7,.4,1)', fill:'forwards'}).onfinish = () => d.remove();
+  }
+}
+function next(){
+  stage = (stage+1) % 4;
+  if(stage === 1){ document.querySelector('.film').classList.add('torn'); sound(1800,.35,'sawtooth'); }
+  if(stage === 2){ document.querySelector('#lid').style.transform = 'rotateY(-165deg)'; sound(160,.18,'square'); }
+  if(stage === 3){ document.querySelector('.tray').classList.add('out'); sound(880,.6); setTimeout(() => sound(1320,.7), 120); burst(); }
+  if(stage === 0){ rx = -6; ry = -28; build(); }
+  turn(); ui();
+}
+
+function open(g){
+  game = g; stage = 0; rx = -6; ry = -28; wrap = null; art = g.img;
+  $('title').textContent = g.name;
+  $('full').hidden = true;
+  $('del').hidden = !g.own;
+  $('keep').hidden = !!g.own;
+  label();
+  $('dlg').showModal(); build(); ui();
+  load(covers(g), i => { if(game === g){ art = i.src; build(); } });
+  if(g.plat === 'switch' && g.id) load([gdb('coverfullHQ',g.id), gdb('coverfull',g.id)], i => {
+    if(game !== g) return;
+    wrap = i; $('full').hidden = false; build();
+  });
+}
+$('step').onclick = next;
+$('flip').onclick = () => { ry += 180; turn(); };
+$('full').onclick = () => window.open(wrap.src, '_blank');
+$('close').onclick = () => $('dlg').close();
+$('dlg').onclose = () => game = null;
+
+let drag, moved;
+$('stage').onpointerdown = e => { drag = [e.clientX,e.clientY]; moved = 0; $('stage').setPointerCapture(e.pointerId); };
+$('stage').onpointermove = e => {
+  if(!drag){
+    if(e.pointerType === 'mouse' && stage < 2){
+      const tx = (e.clientX/innerWidth - .5)*30, ty = (.5 - e.clientY/innerHeight)*16;
+      $('box').style.transform = `rotateX(${rx+ty}deg) rotateY(${ry+tx}deg)`;
+    }
+    return;
+  }
+  const dx = e.clientX-drag[0], dy = e.clientY-drag[1];
+  drag = [e.clientX,e.clientY]; moved += Math.abs(dx)+Math.abs(dy);
+  if(stage === 0){ if(moved > 90){ drag = null; next(); } return; }
+  ry += dx*.6; rx = Math.max(-40, Math.min(40, rx-dy*.3)); turn();
+};
+$('stage').onpointerup = () => { if(drag && moved < 6 && stage) next(); drag = null; };
+$('stage').onpointercancel = () => drag = null;
+
+/* ---------- свои игры ---------- */
+// уменьшаем фото, чтобы оно поместилось в память браузера
+async function shrink(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const i = new Image(); i.src = url; await i.decode();
+    const k = Math.min(1, 900/i.height, 700/i.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(i.width*k); c.height = Math.round(i.height*k);
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .82);
+  }finally{ URL.revokeObjectURL(url); }
+}
+const save = list => { localStorage.setItem('own-games', JSON.stringify(list)); own = list; };
+$('plus').onclick = () => { $('addform').reset(); $('adderr').textContent = ''; $('add').showModal(); };
+$('cancel').onclick = () => $('add').close();
+$('addform').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  let game;
+  try{
+    game = {own:Date.now(), plat:tab, name:f.title.value.trim() || 'Без названия', img:await shrink(f.front.files[0])};
+    if(f.back.files[0]) game.back = await shrink(f.back.files[0]);
+  }catch{ $('adderr').textContent = 'Эта картинка не открылась. Выбери JPG или PNG.'; return; }
+  try{ save([game, ...own]); }
+  catch{ $('adderr').textContent = 'Не получилось сохранить: память браузера заполнена или закрыта. Удали одну из своих игр.'; return; }
+  $('add').close(); $('q').value = ''; home();
+};
+$('del').onclick = () => {
+  if(!confirm(`Удалить «${game.name}» с полки?`)) return;
+  try{ save(own.filter(g => g.own !== game.own)); }catch{ return; }
+  $('dlg').close(); home();
+};
+
+$('keep').onclick = () => {
+  const has = saved.some(g => key(g) === key(game));
+  const list = has ? saved.filter(g => key(g) !== key(game))
+    : [{id:game.id, name:game.name, plat:game.plat, img:game.img || art}, ...saved];
+  try{ localStorage.setItem('saved-games', JSON.stringify(list)); }
+  catch{ $('hint').textContent = 'Не получилось сохранить: память браузера заполнена или закрыта.'; return; }
+  saved = list; label();
+  $('hint').textContent = has ? 'Убрано с твоей полки.' : 'Сохранено на твою полку.';
+  if(tab === 'my') home();
+};
+
+// повторные заходы: картинки берутся из кэша
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+select('switch');
+</script>
+</body>
+</html>
