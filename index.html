@@ -19,7 +19,7 @@ main{max-width:1100px;margin:auto;padding:8px 10px 60px}
 #msg{text-align:center;min-height:22px;opacity:.8}
 #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
 .game{background:none;border-radius:0;padding:22px 9px 0;display:flex;flex-direction:column;align-items:center}
-.case{width:100%;max-width:150px;aspect-ratio:2/3;border-radius:5px;border-top:9px solid var(--c);background:#2a2635 center/cover;box-shadow:inset 3px 0 #fff5,8px 6px 14px #000a;display:grid;place-items:center;font-size:13px;padding:6px;transition:transform .25s}
+.case{width:100%;max-width:150px;aspect-ratio:var(--r,.67);border-radius:5px;border-top:9px solid var(--c);background:#2a2635 center/cover;box-shadow:inset 3px 0 #fff5,8px 6px 14px #000a;display:grid;place-items:center;font-size:13px;padding:6px;transition:transform .25s}
 .game:hover .case,.game:focus-visible .case{transform:perspective(600px) rotateY(-18deg) translateY(-12px)}
 .plank{align-self:stretch;margin:0 -9px;height:18px;background:linear-gradient(#d9a066 35%,#6d4322 35%,#3f2613);box-shadow:0 10px 16px #000a}
 .name{font-size:12px;padding:12px 0 0;height:46px;overflow:hidden}
@@ -69,19 +69,61 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
 #page img{max-width:100%;max-height:100%;pointer-events:none}
 .sheet{width:min(100%,460px);height:100%;overflow:hidden;background:#f4f4f4;color:#222;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px;justify-content:center;font-size:14px;white-space:pre-line}
 .sheet img{min-height:0;object-fit:contain}
+#scene{flex:1;min-height:0;touch-action:none;overflow:hidden}
+#scene canvas{display:block}
+#models{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;flex:none}
+#models button{white-space:nowrap}
+#models [aria-pressed=true]{background:var(--c)}
+#view3d{flex:1;min-height:0;overflow:hidden;touch-action:none}
+#view3d canvas{display:block}
+#world{padding:6px}
+[data-m]{touch-action:none;user-select:none;min-width:56px}
+[hidden]{display:none!important}
+#world{padding:0;background:#0a0915;--c:#7945ef}
+#world[open]{gap:0}
+#world .hud,#world .row,#worldmsg{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+#world .hud{top:16px}
+#world .row{bottom:16px}
+#worldmsg{bottom:72px;font-size:13px;pointer-events:none;text-shadow:0 2px 4px black;padding:0 10px}
+#world button{background:#100e22dc;border:1px solid #ffffff36;backdrop-filter:blur(10px);font-weight:600;font-size:14px}
+#world button:hover{background:#4a386e}
+#world #unpack,#placeGame{background:#77f6ec;color:#09132b;text-shadow:none;box-shadow:0 0 28px #55ffed44}
+#view3d:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#03001800 48%,#06041966 100%),linear-gradient(#07072199,transparent 18% 76%,#070616cf);pointer-events:none}
+#dlg{background:radial-gradient(ellipse,#28174da1,#060518f7);backdrop-filter:blur(6px)}
+#dlg button{font-size:14px}
+@media(max-width:640px),(max-height:520px){#world button,#dlg button{padding:8px 10px;font-size:12px;min-width:0}#worldmsg{bottom:58px;font-size:11px}#world .hud{top:6px}#world .row{bottom:10px}#dlg h2{font-size:17px}#dlg .row{gap:4px}}
+#dlg .disc{width:74%;border:4px solid #d0d3df;background-position:center;box-shadow:0 2px 0 #444,0 4px 1px #e5e4ee,0 12px 25px #000a}
+#dlg .disc:after{inset:38%;border:7px double #cccbdb;background:#171723;box-shadow:0 0 0 5px #ffffff40}
+#dlg .out .disc{transform:translate3d(-10%,0,135px) rotateY(346deg) rotateZ(-9deg) scale(1.26)}
+#dlg .paper{background:linear-gradient(110deg,#edeaf6,#fff 55%,#c1bbd6);border:8px solid #262338}
+#dlg .tray{background:radial-gradient(circle,#252233 42%,#080816 43%,#262439 44%,#141322)}
+@media(max-height:450px){#worldmsg{display:none}#dlg .row{gap:2px}#dlg button{padding:6px 9px}}
+#aim{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;background:linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat;filter:drop-shadow(0 1px 2px black)}
+#aim.hot{outline:2px solid #63ffda;outline-offset:4px;border-radius:50%}
+#settings{position:absolute;left:18px;bottom:16px;display:flex;gap:10px;align-items:center;font-size:13px}
+#settings label{display:flex;gap:8px;align-items:center;background:#0c0a1ccc;border-radius:30px;padding:10px 14px}
+#sense{width:95px;padding:0;accent-color:#77f6ec}
+#world .row{left:auto;right:18px}
+#world.fps .hud,#world.fps .row,#world.fps #settings{display:none}
+#world.fps #worldmsg{bottom:18px}
+#showMore{margin:18px auto;display:block}
+@media(pointer:fine){#world [data-m]{display:none}}
+@media(pointer:coarse),(max-width:660px){#settings{display:none}#world .row{left:0;right:0}}
 </style>
 </head>
 <body>
 <header>
   <nav id="tabs"></nav>
+  <button id="mode" class="main">🛋 Режим: 3D комната</button>
+  <button id="rooms">🎮 Консоли в 3D</button>
   <form id="form"><input id="q" placeholder="Название на английском" aria-label="Поиск"><button class="main">Найти</button><button type="button" id="plus">+ Своя</button></form>
 </header>
-<main><p id="msg"></p><div id="shelf"></div></main>
+<main><p id="msg"></p><div id="shelf"></div><button id="showMore" hidden>Показать ещё</button></main>
 <dialog id="dlg">
   <h2 id="title"></h2>
   <div id="stage"><div id="box"></div></div>
   <p id="hint"></p>
-  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="minusz" aria-label="Уменьшить">−</button><button id="plusz" aria-label="Увеличить">+</button><button id="look">🔍 Рассмотреть</button><button id="book">📖 Буклет</button><button id="down">⬇ Скачать</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
+  <div class="row"><button id="placeGame" hidden class="main">Поставить в шкаф</button><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="minusz" aria-label="Уменьшить">−</button><button id="plusz" aria-label="Увеличить">+</button><button id="look">🔍 Рассмотреть</button><button id="book">📖 Буклет</button><button id="put">🎮 В консоль</button><button id="down">⬇ Скачать</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
 </dialog>
 <dialog id="add">
   <h2>Добавить свою игру</h2>
@@ -108,14 +150,27 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
   <p id="dlmsg"></p>
   <button id="dlclose" style="margin-bottom:auto">Закрыть</button>
 </dialog>
-<script>
+<dialog id="room">
+  <div class="row" id="models"></div>
+  <div id="scene"></div>
+  <p id="roommsg"></p>
+  <div class="row"><button id="insert" class="main">Вставить игру</button><button id="leave">Закрыть</button></div>
+</dialog>
+<dialog id="world">
+  <div id="view3d"></div><div id="aim"></div>
+  <div id="settings"><button id="lock">Захватить мышь</button><label>Чувствительность <input id="sense" type="range" min="15" max="200" value="80"></label></div>
+  <div class="hud"><button id="overview">Комната</button><button id="cabinet">Шкаф</button><button id="more" hidden></button><button id="exit">Каталог ↗</button></div><p id="worldmsg"></p>
+  <div class="row"><button data-m="a">←</button><button data-m="w">↑</button><button data-m="s">↓</button><button data-m="d">→</button><button id="unpack" class="main">Распаковать</button></div>
+</dialog>
+<script src="data/catalog.js"></script><script src="data/fps.js"></script><script src="data/three.js"></script><script src="data/loader.js"></script><script src="data/models.js"></script><script src="data/art.js"></script><script>
 const $ = id => document.getElementById(id);
 const P = {
-  my:{name:'★ Моя полка', color:'#c77d00', media:'диск'},
-  switch:{name:'Switch', color:'#e60012', media:'картридж'},
-  ps4:{name:'PS4', color:'#1746b5', media:'диск'},
-  ps5:{name:'PS5', color:'#2f7cf6', media:'диск'},
-  steam:{name:'PC / Steam', color:'#1b86b8', media:'диск'}
+  my:{r:.7,t:.07,h:.17, name:'★ Моя полка', color:'#c77d00', media:'диск'},
+  switch:{r:.62,t:.06,h:.17, name:'Switch', color:'#e60012', media:'картридж'},
+  ps4:{r:.79,t:.085,h:.171, name:'PS4', color:'#1746b5', media:'диск'},
+  ps5:{r:.79,t:.085,h:.171, name:'PS5', color:'#2f7cf6', media:'диск'},
+  vita:{r:.78,t:.1,h:.135, name:'PS Vita', color:'#0b4ea2', media:'картридж'},
+  steam:{r:.71,t:.075,h:.19, name:'PC / Steam', color:'#1b86b8', media:'диск'}
 };
 let tab = 'switch', req = 0, own = [];
 try{ own = JSON.parse(localStorage.getItem('own-games')) || []; }catch{}
@@ -152,7 +207,7 @@ function render(games){
     b.className = 'game';
     b.innerHTML = '<div class="case"></div><div class="plank"></div><div class="name"></div>';
     b.firstChild.textContent = b.lastChild.textContent = g.name;
-    b.firstChild.game = g;
+    b.firstChild.game = g; b.firstChild.style.setProperty('--r', P[g.plat].r);
     seen.observe(b.firstChild);
     b.onclick = () => open(g);
     return b;
@@ -160,18 +215,28 @@ function render(games){
 }
 
 const db = {};
-function games(plat){
-  return db[plat] ||= fetch(`data/${plat}.json`).then(r => { if(!r.ok) throw 0; return r.json(); }).then(rows => rows.map(([id,name,...files]) => {
-    const [img,back,spine,media] = files.map(f => f && 'https://images.launchbox-app.com/' + f);
-    return {id,name,img,back,spine,media,plat};
-  })).catch(e => { delete db[plat]; throw e; });
+function entry(plat,[id,name,...files]){
+ const [img,back,spine,media]=files.map(f=>f&&'https://images.launchbox-app.com/'+f)
+ return {plat,id,name,img,back,spine,media}
 }
-const norm = t => t.toLowerCase().replace(/[^a-zа-я0-9]+/g, ' ').trim();
+async function games(plat){
+ return db[plat] ||= window.gameCatalog[plat].map(row=>entry(plat,row))
+}
+const editions=[]
+if(window.gameCatalog){
+ const platforms=Object.keys(gameCatalog)
+ const media=platforms.map(p=>gameCatalog[p].filter(row=>row[5]))
+ for(let i=0;i<Math.max(...media.map(a=>a.length));i++)
+  media.forEach((a,j)=>{if(a[i])editions.push(entry(platforms[j],a[i]))})
+}
+saved=saved.filter(g=>!/^nova[0-9]+$/.test(g.id))
+const norm = t => t.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-zа-я0-9]+/g, ' ').trim();
 
 async function home(){
   const n = ++req, plat = tab, q = norm($('q').value);
   const match = g => norm(g.name).includes(q);
   $('msg').textContent = '';
+  $('showMore').hidden=true;
   if(plat === 'my'){
     const list = saved.concat(own).filter(match);
     if(!list.length) $('msg').textContent = 'Здесь пусто. Открой игру и нажми «★ На мою полку».';
@@ -183,8 +248,14 @@ async function home(){
     const all = await games(plat);
     if(n !== req) return;
     const found = all.filter(match);
-    render(mine(plat).filter(match).concat(found.slice(0,60)));
-    $('msg').textContent = found.length ? `Игр: ${found.length}${found.length > 60 ? ', показаны первые 60. Уточни поиск.' : ''}` : 'Ничего не нашлось. Напиши название на английском.';
+    let limit=60
+    const display=()=>{
+     render(mine(plat).filter(match).concat(found.slice(0,limit)))
+     $('msg').textContent=found.length?'Показано '+Math.min(limit,found.length)+' из '+found.length:'Попробуй другое название.'
+     $('showMore').hidden=limit>=found.length
+    }
+    $('showMore').onclick=()=>{limit+=60;display()}
+    display()
   }catch{ if(n === req) $('msg').textContent = 'Каталог ещё не собран. Запусти на GitHub сборку во вкладке Actions.'; }
 }
 
@@ -259,19 +330,19 @@ const turn = () => {
 };
 
 function build(){
-  H = Math.min(innerHeight*.56, 460, innerWidth*.74); W = H*.62;
-  const D = H*.075, box = $('box'), p = P[game.plat];
+  const q = P[game.plat]; H = Math.min(innerHeight*.5, Math.max(105,$("stage").clientHeight*.84), 460, innerWidth*.46/q.r); W = H*q.r;
+  const D = H*q.t, box = $('box'), p = P[game.plat];
   box.replaceChildren();
   Object.assign(box.style, {width:W+'px', height:H+'px'});
   const back = el('f back', box, {transform:`rotateY(180deg) translateZ(${D/2}px)`});
-  if(game.back) paint(back, big.back);
+  if(big.back) paint(back, big.back);
   else back.append(game.name, document.createElement('hr'), 'Задней обложки в базе нет');
   const spine = el('f', box, {width:D+'px', left:-D/2+'px', transform:'rotateY(-90deg)', backgroundColor:p.color, writingMode:'vertical-rl', fontSize:D*.5+'px', textAlign:'center'});
-  if(game.spine) paint(spine, big.spine); else spine.textContent = game.name;
+  if(big.spine) paint(spine, big.spine); else spine.textContent = game.name;
   el('f', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
   for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f', box, {height:D+'px', top:top+'px', transform:t});
   const tray = el('f tray', box, {transform:`translateZ(${D/2-3}px)`, transformStyle:'preserve-3d', backfaceVisibility:'hidden'});
-  paint(el('media ' + (big.media ? 'real' : game.plat === 'switch' ? 'cart' : 'disc'), tray), big.media || art, big.media ? 'contain' : 'cover');
+  paint(el('media ' + (big.media ? 'real' : P[game.plat].media === 'картридж' ? 'cart' : 'disc'), tray), big.media || art, big.media ? 'contain' : 'cover');
   const lid = el('', box); lid.id = 'lid';
   const front = el('f', lid, {transform:`translateZ(${D/2}px)`});
   paint(front, art, '100% 100%'); if(!art) front.textContent = game.name;
@@ -288,6 +359,7 @@ function ui(){
   $('step').textContent = ['Сорвать плёнку','Открыть коробку',`Достать ${m}`,'Запаковать заново'][stage];
   $('hint').textContent = ['Новая, в плёнке. Проведи по ней или нажми кнопку.','Покрути и открой коробку.',`Внутри ${m}.`,'Распаковано!'][stage];
   $('flip').hidden = stage > 1;
+  $('put').hidden = $('placeGame').hidden = stage < 3;
 }
 // конфетти при распаковке
 function burst(){
@@ -309,7 +381,7 @@ function next(){
 }
 
 function open(g){
-  game = g; stage = 0; rx = -6; ry = -28; art = null; big = {}; zoom = 1; $('box').style.scale = 1;
+  releaseMouse();game = g; stage = 0; rx = -6; ry = -28; art = null; big = {}; zoom = 1; $('box').style.scale = 1;
   $('title').textContent = g.name;
   $('del').hidden = !g.own;
   $('keep').hidden = !!g.own;
@@ -501,8 +573,8 @@ async function download(kind){
   try{
     const tex = await grab(g);
     if(!tex.front && kind !== 'stl') return status('У этой игры нет фото.');
-    const h = .17, w = tex.front ? h*tex.front.ratio : g.plat === 'switch' ? .105 : .135;
-    const list = faces(tex, [w, h, g.plat === 'switch' ? .011 : .014]);
+    const h = p.h, w = h*p.r;
+    const list = faces(tex, [w, h, h*p.t]);
     if(kind === 'glb') save2(glb(list, p.color), name + '.glb');
     else if(kind === 'stl') save2(new Blob([stl(list)]), name + '.stl');
     else{
@@ -518,6 +590,365 @@ $('down').onclick = () => { $('dlmsg').textContent = ''; $('dl').showModal(); };
 $('dlclose').onclick = () => $('dl').close();
 document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(b.dataset.dl));
 
+/* ---------- комната консолей ---------- */
+// ключ: [название, какие игры принимает, тип заглушки]
+const CONSOLES = {
+  switch:['Switch',['switch'],'hand'], oled:['Switch OLED',['switch'],'hand'], lite:['Switch Lite',['switch'],'hand'], switch2:['Switch 2',['switch'],'hand'],
+  ps4slim:['PS4 Slim',['ps4'],'home'], ps4pro:['PS4 Pro',['ps4'],'home'], ps5:['PS5',['ps4','ps5'],'home'], ps5pro:['PS5 Pro (с дисководом)',['ps4','ps5'],'home'],
+  pc:['Игровой ПК',['steam'],'pc'], vita:['PS Vita',['vita'],'hand']
+};
+const script = src => new Promise((ok, fail) => document.head.append(node('script', {src, onload:ok, onerror:fail})));
+let three, R, held, anim;
+const engine = () => Promise.resolve(window.THREE)
+function setup(){
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 50);
+  const gl = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.outputEncoding = THREE.sRGBEncoding;
+  const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(2,4,3);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x332244, 1), sun);
+  $('scene').append(gl.domElement);
+  R = {scene, cam, gl, dist:4.5, group:null};
+  gestures($('scene'), {
+    zoom:k => R.dist = Math.max(2, Math.min(9, R.dist/k)),
+    drag(dx, dy){ R.group.rotation.y += dx*.01; R.group.rotation.x = Math.max(-.6, Math.min(1.2, R.group.rotation.x + dy*.008)); }
+  });
+}
+function frame(t){
+  if(!$('room').open) return;
+  const {clientWidth:w, clientHeight:h} = $('scene');
+  R.gl.setSize(w, h); R.cam.aspect = w/h; R.cam.updateProjectionMatrix();
+  const d = R.dist*Math.max(1, 1/R.cam.aspect);
+  R.cam.position.set(0, d*.3, d); R.cam.lookAt(0, .2, 0);
+  anim?.(t);
+  R.gl.render(R.scene, R.cam);
+  requestAnimationFrame(frame);
+}
+let loading = 0;
+async function pick(key){
+  const [title, , type] = CONSOLES[key], n = ++loading;
+  [...$('models').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
+  if(R.group) R.scene.remove(R.group);
+  anim = null;
+  const group = R.group = new THREE.Group();
+  group.rotation.set(.2, -.4, 0); group.type_ = type; R.scene.add(group);
+  $('roommsg').textContent = `Загружаю ${title}…`;
+  try{
+    if(location.protocol==="file:")throw 0;
+    const gltf = await new Promise((ok, fail) => new THREE.GLTFLoader().load(`data/models/${key}.glb`, ok, undefined, fail));
+    if(n !== loading) return;
+    fit(group, gltf.scene);
+    $('roommsg').textContent = title;
+  }catch{
+    if(n !== loading) return;
+    const model=hardware(key)
+    fit(group,model)
+    $('roommsg').textContent=title
+  }
+  group.screen=group.getObjectByName('display')
+  $('insert').hidden = !(held && CONSOLES[key][1].includes(held.plat));
+}
+function fit(group, model){
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), k = 2.2/Math.max(size.x,size.y,size.z);
+  model.scale.multiplyScalar(k); model.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(k));
+  group.add(model);
+}
+function picture3d(url){
+  if(!url) return Promise.resolve(null);
+  const src=sized(url,600)[0];
+  return new Promise(ok => new THREE.TextureLoader().load(src, t => { t.encoding = THREE.sRGBEncoding; ok(t); }, undefined, () => ok(null)));
+}
+$('insert').onclick = async () => {
+  const g = held, group = R.group, disc = P[g.plat].media === 'диск';
+  $('insert').hidden = true;
+  const [label3d, cover] = await Promise.all([picture3d(g.media), picture3d(g.img)]);
+  if(group !== R.group) return;
+  const item = new THREE.Mesh(disc ? new THREE.CircleGeometry(.42, 48) : new THREE.PlaneGeometry(.42,.5),
+    new THREE.MeshBasicMaterial({map:label3d || cover, transparent:true, side:THREE.DoubleSide}));
+  group.add(item);
+  const hand = group.type_ === 'hand';
+  let start;
+  sound('page');
+  anim = t => {
+    start ||= t;
+    const k = Math.min(1, (t-start)/1600), e = k*k*(3-2*k);
+    if(hand) item.position.set(0, 1.6 - 1.25*e, 0);
+    else{ item.position.set(0, .8 - 1.2*e, 1.6 - 1.3*e); item.rotation.x = -Math.PI/2*e; if(disc) item.rotation.z = e*9; }
+    item.scale.setScalar(1 - .6*e*e*e);
+    if(k < 1) return;
+    anim = null; group.remove(item); sound('take');
+    const screen = new THREE.MeshBasicMaterial({map:cover, color:cover ? 0xffffff : 0x2f7cf6});
+    if(group.screen) group.screen.material = screen;
+    else{
+      const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.2*P[g.plat].r, 1.2), screen);
+      tv.position.set(group.type_ === 'pc' ? -.3 : 0, .65, -.5); group.add(tv);
+    }
+    $('roommsg').textContent = `${g.name} вставлена. Запускается!`;
+  };
+};
+async function openRoom(g, want){
+  releaseMouse();held = g;
+  $('room').showModal(); $('insert').hidden = true; $('roommsg').textContent = 'Загружаю 3D…';
+  try{ await engine(); if(!R) setup(); }
+  catch{ $('roommsg').textContent = '3D не загрузилось. Проверь интернет и открой комнату ещё раз.'; return; }
+  const keys = Object.keys(CONSOLES).filter(k => !g || CONSOLES[k][1].includes(g.plat));
+  $('models').replaceChildren(...keys.map(k => { const b = node('button', {textContent:CONSOLES[k][0], onclick:() => pick(k)}); b.dataset.k = k; return b; }));
+  if(!keys.length){ $('roommsg').textContent = 'Для этой игры консоль не выбрана. Открой комнату с главной страницы.'; return; }
+  pick(want || keys[0]);
+  requestAnimationFrame(frame);
+}
+$('rooms').onclick = () => openRoom(null);
+$('put').onclick = () => { const g = {...game}; $('dlg').close(); openRoom(g); };
+$('leave').onclick = () => $('room').close();
+
+/* ---------- режим 2: комната геймера ---------- */
+let G;
+const lin = c => new THREE.Color(c).convertSRGBToLinear();
+const std = (color, o={}) => new THREE.MeshStandardMaterial({color:lin(color), roughness:.65, ...o});
+const glow = color => new THREE.MeshBasicMaterial({color:lin(color)});
+function add(parent, geo, mat, x=0, y=0, z=0, ry=0){
+  const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.rotation.y = ry;
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+const B = (p, w,h,d, mat, x,y,z, ry) => add(p, new THREE.BoxGeometry(w,h,d), mat?.isMaterial ? mat : std(mat), x,y,z, ry);
+const C = (p, r,h, mat, x,y,z) => add(p, new THREE.CylinderGeometry(r,r,h,24), mat?.isMaterial ? mat : std(mat), x,y,z);
+function paintTex(w, h, draw, rx=1, ry=1){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx,ry); return t;
+}
+function tag(parent, text, x, y, z){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:paintTex(256,64, g => { g.fillStyle = '#000b'; g.fillRect(0,0,256,64); g.fillStyle = '#fff'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.fillText(text,128,42); })}));
+  s.scale.set(.42,.105,1); s.position.set(x,y,z); parent.add(s);
+}
+function device(key, x, y, z){
+  const [title,, type] = CONSOLES[key], g = new THREE.Group();
+  g.position.set(x,y,z); g.userData.act = () => openRoom(null, key); G.scene.add(g);
+  const span=key==='pc'?.77:type==='hand'?.39:.68
+  const install=model=>{
+    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
+    const m={scene:model}
+    const box = new THREE.Box3().setFromObject(m.scene), size = box.getSize(new THREE.Vector3()), k = span/Math.max(size.x,size.y,size.z), c = box.getCenter(new THREE.Vector3());
+    m.scene.scale.multiplyScalar(k); m.scene.position.set(-c.x*k, -box.min.y*k, -c.z*k);
+    g.add(m.scene);G.gl.shadowMap.needsUpdate=G.dirty=true
+  }
+  if(location.protocol==='file:')install(hardware(key))
+  else new THREE.GLTFLoader().load('data/models/'+key+'.glb',m=>install(m.scene),undefined,()=>install(hardware(key)))
+}
+function decorate(){
+  const S = G.scene;
+  const wood = paintTex(256,256, g => { for(let i = 0; i < 8; i++){ g.fillStyle = `hsl(25,38%,${18+Math.random()*9}%)`; g.fillRect(0,i*32,256,31); for(let j = 0; j < 40; j++){ g.fillStyle = '#0002'; g.fillRect(Math.random()*256, i*32+Math.random()*30, 40, 1); } } }, 3, 3);
+  B(S, 8,.1,7, std(0xffffff, {map:wood, roughness:.4}), 0,-.05,0);
+  B(S, 8,.1,7, 0x14121c, 0,3.05,0);
+  for(const [w,x,z,r] of [[8,0,-3.55,0],[8,0,3.55,0],[7,-4.05,0,Math.PI/2],[7,4.05,0,Math.PI/2]]) B(S, w,3,.1, 0x2b2740, x,1.5,z,r);
+  // неоновые ленты под потолком и у пола
+  for(const [y,c] of [[2.95,0xff2bd6],[.03,0x22d3ee]]){ B(S, 7.9,.03,.03, glow(c), 0,y,-3.47); B(S, .03,.03,6.9, glow(c), -3.97,y,0); B(S, .03,.03,6.9, glow(c), 3.97,y,0); }
+  C(S, 1.5,.012, 0x3b1d5a, 0,.006,0); C(S, 1.2,.014, 0x1d2b5a, 0,.007,0);
+  const dark=0x171629,metal=0x36334b,ice=glow(0x62edff),rose=glow(0xff72cb)
+  function panel(i,w,h,x,y,z,a=0){
+    const t=new THREE.CanvasTexture(skyline(i,'',true));t.encoding=THREE.sRGBEncoding
+    return add(S,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),x,y,z,a)
+  }
+  for(let i=-48;i<=48;i++)B(S,.047,2.94,.046,0x45304a,i*.081,1.49,-3.46)
+  for(let x of [-1.51,1.48])B(S,.016,2.68,.02,x<0?rose:ice,x,1.53,-3.41)
+  B(S,2.8,1.49,.1,dark,0,1.8,-3.36)
+  panel(0,2.75,1.43,0,1.8,-3.30)
+  B(S,2.96,.08,.63,metal,0,.64,-3.1)
+  B(S,2.91,.08,.61,dark,0,.12,-3.1)
+  for(let x of [-1.41,-.47,.47,1.41])B(S,.055,.47,.59,dark,x,.38,-3.1)
+  B(S,2.88,.014,.02,rose,0,.592,-2.8)
+  ;['ps4slim','ps4pro','ps5','ps5pro','switch','switch2'].forEach((k,i)=>device(k,[-1,0,1][i%3],i<3?.16:.68,-3.06))
+  // Витрина с четырьмя ярусами
+  B(S,2.15,2.68,.07,dark,-2.73,1.37,-3.38)
+  for(let x of [-3.79,-1.67])B(S,.075,2.68,.51,metal,x,1.37,-3.15)
+  for(let j=0;j<=4;j++){
+    const y=.22+.615*j
+    B(S,2.11,.064,.5,metal,-2.73,y,-3.15)
+    B(S,2.04,.012,.015,rose,-2.73,y-.024,-2.889)
+    if(j){
+      let t=paintTex(128,128,c=>{let g=c.createLinearGradient(0,0,0,128);g.addColorStop(0,'#b74fbd');g.addColorStop(.25,'#542456');g.addColorStop(1,'#180e27');c.fillStyle=g;c.fillRect(0,0,128,128)})
+      add(S,new THREE.PlaneGeometry(2.04,.56),new THREE.MeshBasicMaterial({map:t}),-2.73,y-.308,-3.335)
+    }
+  }
+  const aura=paintTex(128,128,c=>{
+    const g=c.createRadialGradient(64,64,0,64,64,64)
+    g.addColorStop(0,'#fff');g.addColorStop(.32,'#ffffff65');g.addColorStop(1,'#fff0')
+    c.fillStyle=g;c.fillRect(0,0,128,128)
+  })
+  function halo(x,y,z,w,h,color,opacity){
+    const a=add(S,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:aura,color,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false}),x,y,z)
+    a.castShadow=false;a.raycast=()=>{}
+  }
+  for(let i=0;i<5;i++)halo(-2.73,.196+.615*i,-2.87,3.66,.16,0xff50cf,.46)
+  halo(0,.59,-2.77,4.6,.21,0xff40b0,.48)
+  halo(2.73,.77,-2.48,3.7,.2,0x38edff,.55)
+  for(let x of [-1.51,1.48])halo(x,1.53,-3.39,.39,4.5,x<0?0xff57da:0x53eeff,.54)
+  // Рабочее место
+  B(S,2.18,.075,.9,metal,2.73,.79,-2.96)
+  for(let x of [1.73,3.73])B(S,.085,.78,.82,dark,x,.39,-2.96)
+  B(S,2.16,.012,.01,ice,2.73,.77,-2.50)
+  B(S,1.45,.68,.069,dark,2.48,1.45,-3.13)
+  B(S,.083,.42,.082,metal,2.48,1,-3.14)
+  panel(1,1.412,.636,2.48,1.45,-3.09)
+  B(S,1.18,.011,.37,dark,2.48,.835,-2.73)
+  for(let j=0;j<5;j++)for(let k=0;k<15;k++)B(S,.046,.02,.042,(k+j)%4?metal:ice,2.02+k*.054,.849,-2.62-j*.05)
+  add(S,new THREE.SphereGeometry(.052,20,12),std(0x8278a9),2.98,.85,-2.72).scale.set(1,.68,1.55)
+  device('pc',3.5,.83,-2.98)
+  for(let i=0;i<9;i++){
+   const x=1.93+i*.205,y=2.34+.12*Math.sin(i*1.54)
+   halo(x,y,-3.34,.76,.76,i%3?0x49efff:0x826bff,.46)
+   add(S,new THREE.CylinderGeometry(.126,.126,.045,6),i%3?ice:glow(0xa89aff),x,y,-3.38).rotation.x=Math.PI/2
+  }
+  const chair=new THREE.Group();S.add(chair);chair.position.set(2.06,0,-1.92);chair.rotation.y=-.99
+  C(chair,.044,.42,metal,0,.28,0)
+  for(let i=0;i<5;i++){
+   let a=i*1.257
+   B(chair,.36,.034,.05,metal,.17*Math.cos(a),.105,-.17*Math.sin(a),a)
+   C(chair,.049,.05,dark,.32*Math.cos(a),.06,-.32*Math.sin(a)).rotation.x=Math.PI/2
+  }
+  function cushion(p,x,y,z,w,h,d,c,angle=0){
+   const m=add(p,new THREE.SphereGeometry(1,24,16),std(c),x,y,z)
+   m.scale.set(w,h,d);m.rotation.x=angle;return m
+  }
+  cushion(chair,0,.51,0,.392,.105,.39,dark)
+  cushion(chair,0,1.03,.29,.344,.61,.11,dark,.15)
+  cushion(chair,0,1.47,.37,.28,.22,.125,metal,.15)
+  for(let s of [-1,1]){
+   cushion(chair,s*.255,1,.26,.068,.496,.09,0x479cbd,.15)
+   B(chair,.035,.27,.04,metal,s*.35,.62,0);B(chair,.081,.058,.33,dark,s*.35,.78,0)
+  }
+  // Стол для распаковки
+  C(S,.85,.065,metal,-.62,.57,-.74);C(S,.84,.019,rose,-.62,.531,-.74)
+  C(S,.13,.52,dark,-.62,.26,-.74);C(S,.44,.05,dark,-.62,.04,-.74)
+  ;['oled','lite','vita'].forEach((k,i)=>device(k,-1.09+i*.47,.604,-1.09))
+  for(let i=0;i<3;i++){let m=B(S,.42,.042,.54,[0x383780,0x266fc4,0x433875][i],-.65,.624+i*.044,-.535,-.16+i*.14);m.userData.act=unpack}
+  editions.slice(1,4).forEach((g,i)=>{
+    const poster=panel(i+1,.88,1.29,-3.985,1.62,-1.3+i*1.24,Math.PI/2)
+    poster.userData.act=()=>open(g)
+    picture3d(g.img).then(t=>{if(t){poster.material.map.dispose();poster.material.map=t;G.dirty=true}})
+  })
+  for(let i=0;i<3;i++)panel(i+2,1.45,1.1,3.986,1.63,-1.54+i*1.68,-Math.PI/2)
+  // диван и лампа
+  B(S, 2.4,.4,.9, 0x374151, 0,.25,2.85); B(S, 2.4,.7,.25, 0x2d3748, 0,.65,3.35); for(const x of [-1.3,1.3]) B(S, .2,.65,.9, 0x2d3748, x,.35,2.85);
+  for(const [x,c] of [[-.7,0xdb2777],[.7,0x0891b2]]) B(S, .45,.35,.14, c, x,.64,3.12);
+  C(S, .03,1.6, 0x333333, -3.4,.8,2.7); C(S, .22,.3, glow(0xffd9a0), -3.4,1.7,2.7);
+  // окно с ночным городом
+  const city = paintTex(512,256, g => { g.fillStyle = '#0b1030'; g.fillRect(0,0,512,256); g.fillStyle = '#fde68a'; g.beginPath(); g.arc(420,50,22,0,7); g.fill();
+    for(let x = 0; x < 512; x += 42){ const h = 60+Math.random()*130; g.fillStyle = '#111827'; g.fillRect(x,256-h,38,h); for(let y = 264-h; y < 250; y += 14) for(let i = 4; i < 34; i += 10) if(Math.random() < .45){ g.fillStyle = '#fbbf24'; g.fillRect(x+i,y,5,7); } } });
+  add(S, new THREE.PlaneGeometry(2,1.1), new THREE.MeshBasicMaterial({map:city}), 2.4,1.75,3.49, Math.PI);
+  for(const x of [1.38,2.4,3.42]) B(S, .05,1.18,.05, 0xdddddd, x,1.75,3.48);
+  for(const y of [1.18,2.32]) B(S, 2.1,.05,.05, 0xdddddd, 2.4,y,3.48);
+}
+let shelfPage=0,showPlaced=false
+function fresh(){
+ const keys=new Set(saved.map(key))
+ return editions.find(g=>!keys.has(key(g)))
+}
+function unpack(){
+ const g=fresh()
+ if(g)open(g)
+ else {$('world').close();select('ps5')}
+}
+function focusRoom(cabinet){
+ const aspect=innerWidth/innerHeight
+ Object.assign(G,cabinet?{x:-2.73,z:Math.min(2,-3+Math.max(3.04,1.98/aspect)),yaw:0,pitch:-.085}:{x:0,z:2.12,yaw:0,pitch:-.135})
+ G.cam.fov=cabinet?61:Math.min(80,Math.max(51,2*Math.atan(.79/aspect)*180/Math.PI))
+ G.move={}
+}
+function fillGames(){
+ const list=shelfList(),pages=Math.max(1,Math.ceil(list.length/20))
+ shelfPage=Math.min(pages-1,shelfPage)
+ $('cabinet').textContent='Шкаф · '+list.length
+ $('more').hidden=pages===1
+ $('more').textContent='Секция '+(shelfPage+1)+' / '+pages+' ›'
+ $('unpack').textContent=fresh()?'Распаковать':'В каталог'
+ if(G.stock){
+  G.scene.remove(G.stock)
+  G.stock.traverse(o=>{if(o.material){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}})
+ }
+ const stock=G.stock=new THREE.Group();G.scene.add(stock)
+ function cover(g,w,h,x,y,z,flat=false){
+  const t=paintTex(256,320,c=>{
+   c.fillStyle=P[g.plat].color;c.fillRect(0,0,256,320);c.fillStyle='white';c.font='bold 17px sans-serif';c.fillText(P[g.plat].name,12,22);c.fillText(g.name,10,160,235)
+  })
+  const m=add(stock,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),x,y,z)
+  if(flat)m.rotation.set(-Math.PI/2,0,.12)
+  m.userData.act=flat?unpack:()=>open(g)
+  picture3d(g.img).then(a=>{
+   if(!a)return
+   if(stock===G.stock){t.image.getContext('2d').drawImage(a.image,0,29,256,291);t.needsUpdate=true;G.dirty=true}
+   a.dispose()
+  })
+ }
+ if(fresh())cover(fresh(),.404,.528,-.65,.735,-.535,true)
+ list.slice(shelfPage*20,shelfPage*20+20).forEach((g,i)=>{
+  const x=-3.53+.4*(i%5),y=.22+(3-Math.floor(i/5))*.615+.26,w=.45*P[g.plat].r
+  B(stock,w,.454,.062,P[g.plat].color,x,y,-3.045).userData.act=()=>open(g)
+  cover(g,w-.012,.444,x,y,-3.011)
+ })
+}
+$('unpack').onclick=unpack
+$('cabinet').onclick=()=>{focusRoom(true);$('worldmsg').textContent=shelfList().length?'Нажми на обложку, чтобы открыть коробку.':'Шкаф пуст. Распакуй первую игру и поставь её сюда.'}
+$('overview').onclick=()=>{focusRoom(false);instructions()}
+$('more').onclick=()=>{shelfPage=(shelfPage+1)%Math.ceil(shelfList().length/20);fillGames();$('cabinet').click()}
+function instructions(){
+ $('worldmsg').textContent=locked()?'WASD · Shift бег · Пробел прыжок · E действие · F шкаф · R распаковка · I каталог · Esc курсор':matchMedia('(pointer:coarse)').matches?'Свайп для обзора · Коснись коробки или консоли':'Щёлкни по комнате для захвата мыши · WASD для ходьбы · Esc вернёт курсор'
+}
+$('placeGame').onclick=()=>{
+ const id=key(game)
+ if(!shelfList().some(g=>key(g)===id))$('keep').click()
+ const i=shelfList().findIndex(g=>key(g)===id)
+ if(i<0)return
+ shelfPage=Math.floor(i/20)
+ $('dlg').close()
+ if(!$('world').open){showPlaced=true;$('mode').click()}
+ else {fillGames();$('cabinet').click()}
+}
+function buildWorld(){
+  const gl = new THREE.WebGLRenderer({antialias:true});
+  gl.setPixelRatio(Math.min(devicePixelRatio,1.5)); gl.outputEncoding = THREE.sRGBEncoding;
+  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  $('view3d').append(gl.domElement);
+  G = {gl, scene:new THREE.Scene(), cam:new THREE.PerspectiveCamera(68,1,.05,30), x:0, z:1.9, yaw:0, pitch:-.12, move:{}};
+  G.cam.rotation.order = 'YXZ';
+  G.scene.add(new THREE.HemisphereLight(0xc7d2fe, 0x594073, .92));
+  const lamp = new THREE.PointLight(0xfff1dd, .84, 12); lamp.position.set(0,2.7,0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024,1024); lamp.shadow.bias = -.003; G.scene.add(lamp);
+  for(const [c,x,z] of [[0xff2bd6,-3,-2.5],[0x22d3ee,3,-2.5],[0xffb366,-3.3,2.6]]){ const l = new THREE.PointLight(c,1.5,5); l.position.set(x,1.8,z); G.scene.add(l); }
+  decorate(); focusRoom(false);gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true;
+  installControls(gl.domElement)
+}
+let last = 0;
+function walk(t){
+  if(!$('world').open) return;
+  G.raf=requestAnimationFrame(walk);
+  const dt = Math.min(.05, (t-last)/1000); last = t;
+  if($('dlg').open || $('room').open){G.move={};return;}
+  movePlayer(dt)
+  const {clientWidth:w, clientHeight:h} = $('view3d');
+  if(G.width!==w||G.height!==h){G.gl.setSize(w,h);G.width=w;G.height=h;} G.cam.aspect = w/h; G.cam.updateProjectionMatrix();
+  G.cam.position.set(G.x, 1.55+G.lift, G.z); G.cam.rotation.set(G.pitch, G.yaw, 0);
+
+  const view=[w,h,G.x,G.z,G.lift,G.yaw,G.pitch,G.cam.fov].join('/')
+  if(!G.dirty&&view===G.view)return
+  G.view=view;G.dirty=false
+  G.gl.render(G.scene, G.cam);
+  $('aim').classList.toggle('hot',!!target())
+
+}
+$('mode').onclick = async () => {
+  $('world').showModal(); $('worldmsg').textContent = 'Строю комнату…';
+  try{ await engine(); if(!G) buildWorld(); }
+  catch{ $('worldmsg').textContent = '3D не запустилось. Проверь интернет и зайди ещё раз.'; return; }
+  fillGames(); instructions();if(showPlaced||shelfPage>0)$('cabinet').click();showPlaced=false;
+  G.raf=requestAnimationFrame(walk);
+};
+$('world').onclose=()=>{if(G){releaseMouse();cancelAnimationFrame(G.raf)}};
+$('exit').onclick = () => $('world').close();
+document.querySelectorAll('[data-m]').forEach(b => {
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); if(G) G.move[b.dataset.m] = true; };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { if(G) G.move[b.dataset.m] = false; };
+  b.oncontextmenu = e => e.preventDefault();
+});
+
 /* ---------- свои игры ---------- */
 // уменьшаем фото, чтобы оно поместилось в память браузера
 async function shrink(file){
@@ -531,7 +962,7 @@ async function shrink(file){
     return c.toDataURL('image/jpeg', .82);
   }finally{ URL.revokeObjectURL(url); }
 }
-const save = list => { localStorage.setItem('own-games', JSON.stringify(list)); own = list; };
+const save = list => { localStorage.setItem('own-games', JSON.stringify(list)); own = list;if(G)fillGames(); };
 $('plus').onclick = () => { $('addform').reset(); $('adderr').textContent = ''; $('add').showModal(); };
 $('cancel').onclick = () => $('add').close();
 $('addform').onsubmit = async e => {
@@ -558,14 +989,14 @@ $('keep').onclick = () => {
     : [{id:game.id, name:game.name, plat:game.plat, img:game.img, back:game.back, spine:game.spine, media:game.media}, ...saved];
   try{ localStorage.setItem('saved-games', JSON.stringify(list)); }
   catch{ $('hint').textContent = 'Не получилось сохранить: память браузера заполнена или закрыта.'; return; }
-  saved = list; label();
+  saved = list; label(); if(G){shelfPage=0;fillGames()}
   $('hint').textContent = has ? 'Убрано с твоей полки.' : 'Сохранено на твою полку.';
   if(tab === 'my') home();
 };
 
 // повторные заходы: картинки берутся из кэша
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-select('switch');
+select('ps5');$('mode').click();
 </script>
 </body>
 </html>

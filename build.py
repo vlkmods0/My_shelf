@@ -2,7 +2,7 @@
 import json, os, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
-PLATFORMS = {'nintendo switch':'switch', 'sony playstation 4':'ps4', 'sony playstation 5':'ps5', 'windows':'steam'}
+PLATFORMS = {'nintendo switch':'switch', 'sony playstation 4':'ps4', 'sony playstation 5':'ps5', 'windows':'steam', 'sony playstation vita':'vita'}
 TYPES = ['Box - Front', 'Box - Back', 'Box - Spine', ('Cart - Front', 'Disc')]
 SHOT = 'Screenshot - Gameplay'
 REGIONS = ['North America', 'United States', 'World', 'Europe', None]
@@ -66,3 +66,14 @@ import shutil
 for n in ('tear', 'open', 'take', 'page', 'close'):
     if os.path.exists(n + '.mp3'):
         shutil.copy(n + '.mp3', 'data/')
+
+# настоящие 3D-модели консолей: положи файлы .glb в корень репозитория
+os.makedirs('data/models', exist_ok=True)
+for n in ('switch','oled','lite','switch2','ps4slim','ps4pro','ps5','ps5pro','pc','vita'):
+    if os.path.exists(n + '.glb'):
+        shutil.copy(n + '.glb', 'data/models/')
+import json
+from pathlib import Path
+data=Path('data')
+tables={k:json.loads((data/(k+'.json')).read_text(encoding='utf8')) for k in ('ps5','ps4','steam','switch','vita')}
+(data/'catalog.js').write_text('window.gameCatalog='+json.dumps(tables,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf8')
