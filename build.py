@@ -60,3 +60,9 @@ for gid in games:
 for n, part in enumerate(parts):
     with open(f'data/info/{n}.json','w',encoding='utf-8') as f:
         json.dump(part, f, ensure_ascii=False, separators=(',',':'))
+
+# свои звуки из корня репозитория попадают на сайт
+import shutil
+for n in ('tear', 'open', 'take', 'page', 'close'):
+    if os.path.exists(n + '.mp3'):
+        shutil.copy(n + '.mp3', 'data/')

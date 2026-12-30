@@ -207,14 +207,42 @@ $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(home, 250); };
 
 /* ---------- коробка и распаковка ---------- */
 let game, stage, rx, ry, big = {}, art, audio, W, H;
-function sound(freq, time, type='triangle'){
+// свои записи: tear.mp3, open.mp3, take.mp3, page.mp3, close.mp3 заменяют синтез
+const files = Object.fromEntries(['tear','open','take','page','close'].map(n => [n, new Audio(`data/${n}.mp3`)]));
+let hiss;
+// кусочек отфильтрованного шума: основа шороха и щелчков
+function noise(at, dur, freq, vol, q=1, to=freq){
+  const t = audio.currentTime + at, src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+  src.buffer = hiss; f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t+dur);
+  v.gain.setValueAtTime(.001, t); v.gain.exponentialRampToValueAtTime(vol, t+.004); v.gain.exponentialRampToValueAtTime(.001, t+dur);
+  src.connect(f).connect(v).connect(audio.destination); src.start(t, Math.random(), dur);
+}
+function tone(at, dur, freq, vol){
+  const t = audio.currentTime + at, o = audio.createOscillator(), v = audio.createGain();
+  o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq*.6, t+dur);
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t+dur);
+}
+const click = (at, freq, vol) => { noise(at, .025, freq, vol, 4); tone(at, .05, freq/9, vol*.4); };
+const SFX = {
+  tear(){ noise(0, .7, 1200, .25, .8, 6000); for(let i = 0; i < 45; i++) noise(Math.random()*.7, .01+Math.random()*.02, 2500+Math.random()*6000, .1+Math.random()*.4, 2); },
+  open(){ click(0, 2600, .9); click(.09, 1700, .7); noise(.12, .3, 500, .12, 1, 900); tone(.1, .12, 130, .3); },
+  take(){ click(0, 3800, .8); noise(.03, .12, 3000, .15, 2, 1500); click(.14, 2200, .5); tone(.25, .5, 1320, .05); },
+  page(){ noise(0, .28, 900, .3, .7, 4500); noise(.2, .08, 3000, .15, 1); },
+  close(){ tone(0, .16, 110, .5); click(.01, 1900, .9); }
+};
+function sound(name){
   try{
+    if(files[name].readyState >= 2) return void files[name].cloneNode().play();
     audio ||= new AudioContext();
-    const o = audio.createOscillator(), v = audio.createGain();
-    o.type = type; o.frequency.value = freq;
-    v.gain.setValueAtTime(.12, audio.currentTime);
-    v.gain.exponentialRampToValueAtTime(.001, audio.currentTime+time);
-    o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+time);
+    audio.resume();
+    if(!hiss){
+      hiss = audio.createBuffer(1, audio.sampleRate*2, audio.sampleRate);
+      const d = hiss.getChannelData(0);
+      for(let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+    }
+    SFX[name]();
   }catch{}
 }
 function el(cls, parent, style={}){
@@ -273,10 +301,10 @@ function burst(){
 }
 function next(){
   stage = (stage+1) % 4;
-  if(stage === 1){ document.querySelector('.film').classList.add('torn'); sound(1800,.35,'sawtooth'); }
-  if(stage === 2){ document.querySelector('#lid').style.transform = 'rotateY(-165deg)'; sound(160,.18,'square'); }
-  if(stage === 3){ document.querySelector('.tray').classList.add('out'); sound(880,.6); setTimeout(() => sound(1320,.7), 120); burst(); }
-  if(stage === 0){ rx = -6; ry = -28; build(); }
+  if(stage === 1){ document.querySelector('.film').classList.add('torn'); sound('tear'); }
+  if(stage === 2){ document.querySelector('#lid').style.transform = 'rotateY(-165deg)'; sound('open'); }
+  if(stage === 3){ document.querySelector('.tray').classList.add('out'); sound('take'); burst(); }
+  if(stage === 0){ sound('close'); rx = -6; ry = -28; build(); }
   turn(); ui();
 }
 
@@ -351,8 +379,8 @@ gestures($('page'), {
   drag(dx, dy){ if(z > 1){ px += dx; py += dy; place(); } },
   tap(){ z = z > 1 ? 1 : 2.5; px = py = 0; place(); }
 });
-$('prev').onclick = () => show(at-1);
-$('nextp').onclick = () => show(at+1);
+$('prev').onclick = () => { sound('page'); show(at-1); };
+$('nextp').onclick = () => { sound('page'); show(at+1); };
 $('back').onclick = () => $('view').close();
 $('look').onclick = () => {
   const list = [game.img, game.back, game.spine, game.media].filter(Boolean).map(picture);
