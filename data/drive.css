@@ -1,0 +1,25 @@
+#dash,#garageHUD,#world #camera,#world #brake{display:none}
+#world #ride{background:#ffca74;color:#171320;font-weight:bold}
+#world.driving #settings,#world.driving #aim,#world.driving #unpack,#world.driving #zone,#world.driving #action,#world.driving .hud button:not(#ride):not(#camera){display:none}
+#world.driving .hud{display:flex;left:auto;right:20px;top:20px}
+#world.driving #camera{display:block}
+#world.driving #worldmsg{bottom:auto;top:22px;right:240px;left:20px;text-align:left;justify-content:start}
+#world.driving #dash{display:flex;pointer-events:none;align-items:end;justify-content:space-between;position:absolute;inset:auto 2.5% 4%}
+#radar{width:clamp(115px,16vw,178px);height:auto;border-radius:50%;border:2px solid #b8d0da87;box-shadow:0 0 24px #0008}
+#dash small{display:block;font-size:11px;text-shadow:0 1px 4px black}
+#dash .speed{padding:16px 23px;background:#09101cca;border:1px solid #86b5cc55;border-radius:22px;text-align:right;font:700 14px system-ui;color:#cde5f4}
+#dash #gear{color:#7afbe7;text-transform:uppercase;letter-spacing:2px}
+#km{font:italic 900 52px Arial;letter-spacing:-3px;color:white}
+#world.driving .row{display:none}
+@media(pointer:coarse),(max-width:680px){
+ #world.driving .row{display:flex;justify-content:space-between;left:10px;right:10px;bottom:15px}
+ #world.driving #dash{bottom:84px}
+ #world.driving #worldmsg{display:none}
+ #world.driving [data-m],#world.driving #brake{display:block;min-width:50px;min-height:48px;font-size:20px}
+ #world.driving [data-m=a]{order:1}#world.driving [data-m=d]{order:2}
+ #world.driving #brake{order:3;font-size:12px}
+ #world.driving [data-m=s]{order:4}#world.driving [data-m=w]{order:5}
+ #world.driving #km{font-size:32px}
+}
+#world.driving .hud{left:auto;bottom:auto}
+@media(max-width:600px){#world.driving #worldmsg{display:none}#world.driving #dash{bottom:85px}}

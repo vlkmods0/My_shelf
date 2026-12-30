@@ -1,11 +1,12 @@
 const world=document.getElementById("world")
 const locked=()=>!!document.pointerLockElement && document.pointerLockElement===G?.gl.domElement
-const active=()=>world.open&&!$('dlg').open&&!$('room').open
+const active=()=>world.open&&!document.querySelector('dialog[open]:not(#world)')&&!$('dlg').open&&!$('room').open
 function releaseMouse(){
  if(locked())document.exitPointerLock()
  if(G)G.move={}
 }
 function aim(dx,dy){
+ if(driving)return
  const factor=Number($('sense').value)*.000025
  G.yaw-=dx*factor
  G.pitch=Math.max(-1.545,Math.min(1.545,G.pitch-dy*factor))
@@ -13,13 +14,14 @@ function aim(dx,dy){
 function target(x=0,y=0){
  const ray=new THREE.Raycaster()
  G.cam.updateMatrixWorld()
- ray.setFromCamera({x,y},G.cam)
+ ray.far=7;ray.setFromCamera({x,y},G.cam)
  let item=ray.intersectObjects(G.scene.children,true)[0]?.object
  while(item&&!item.userData.act)item=item.parent
  return item
 }
 function use(item){
- if(!item)return
+ if(!item||driving)return
+ if(item.userData.vehicle)return enterCar(item.userData.vehicle)
  releaseMouse()
  item.userData.act()
 }
@@ -27,13 +29,18 @@ function installControls(canvas){
  let firstDelta=true,fallback=!canvas.requestPointerLock,drag=null
  function error(){
   fallback=true
-  $('worldmsg').textContent='Браузер не захватил мышь. Тяни для обзора или нажми «Захватить мышь».'
+  $('worldmsg').textContent='Браузер не захватил мышь. Тяни для обзора или нажми «Играть».'
  }
  function lock(){
   if(!active()||locked())return
   try{canvas.requestPointerLock()?.catch?.(error)}catch(e){error()}
  }
- $('lock').onclick=lock
+ $('lock').onclick=()=>{
+  if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches){
+    $('worldmsg').textContent='Веди пальцем для обзора, нажимай стрелки для движения'
+    $('settings').hidden=true
+  }else lock()
+ }
  document.addEventListener('pointerlockerror',error)
  document.addEventListener('pointerlockchange',()=>{
   G.move={};drag=null
@@ -86,7 +93,18 @@ addEventListener('keydown',e=>{
  const k=KEYS[e.code]
  if(k){e.preventDefault();G.move[k]=true;return}
  if(e.repeat)return
- if(e.code==='KeyE')use(target())
+ if(e.code==='KeyT'){nextHour();return}
+ if(e.code==='KeyV'){ride();return}
+ if(driving){
+  if(e.code==='KeyE')getOut()
+  if(e.code==='KeyC')lockedView=(lockedView+1)%3
+  if(e.code==='Escape')releaseMouse()
+  return
+ }
+ if(e.code==='KeyL'){lift();return}
+ if(e.code==='KeyP')media(true)
+ if(e.code==='KeyM')mapMenu()
+ if(e.code==='KeyE'){const item=target();if(item)use(item);else if(nearby())enterCar(nearby())}
  if(e.code==='KeyR'){releaseMouse();unpack()}
  if(e.code==='KeyF')$('cabinet').click()
  if(e.code==='KeyI'){releaseMouse();$('exit').click()}
@@ -98,9 +116,7 @@ function movePlayer(dt){
  const speed=(m.run?4.3:2.45)*dt/Math.max(1,Math.hypot(f,s))
  const sin=Math.sin(G.yaw),cos=Math.cos(G.yaw)
  const x=G.x+(cos*s-sin*f)*speed,z=G.z-(cos*f+sin*s)*speed
- const clear=(x,z)=>Math.abs(x)<3.69&&z> -2.45&&z<3.2&&
-  Math.hypot(x+.62,z+.74)>1.06&&!(x>1.35&&z< -2.24)&&
-  Math.hypot(x-2.06,z+1.92)>.69&&!(Math.abs(x)<1.64&&z>2.18)&&Math.hypot(x+3.4,z-2.7)>.32
+ const clear=(x,z)=>!blocked(x,z)
  if(clear(x,G.z))G.x=x
  if(clear(G.x,z))G.z=z
  if(m.jump&&!G.lift)G.vy=4.4

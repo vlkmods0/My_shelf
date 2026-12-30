@@ -1,0 +1,65 @@
+:root{--aqua:#73f9dc}
+#start[open]{position:fixed;isolation:isolate;overflow:auto;align-items:stretch;text-align:left;justify-content:space-between;background:#0b101d url(loft.png) 65% center/cover no-repeat;padding:5vh 7vw;color:#f7fbff;gap:25px}
+#start::before{content:'';position:fixed;inset:0;background:linear-gradient(90deg,#060c19f7 0%,#080d1dbf 32%,transparent 78%),linear-gradient(0deg,#020510a8,transparent 24%);z-index:-1}
+.mast,.topbar,#status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mast strong{font:bold italic 21px Arial;letter-spacing:-1px}
+.mast i{display:inline-block;width:20px;height:16px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,var(--aqua) 0 5px,transparent 5px 8px);margin-right:6px}
+#stat,#start footer,.eyebrow,#zone{font:600 11px system-ui;letter-spacing:2px;text-transform:uppercase}
+#stat{padding:10px 16px;background:#0c132699;border:1px solid #ffffff30;border-radius:30px}
+#start section{width:min(415px,100%)}
+.eyebrow{color:#c9d2e3}
+#start h1{font:900 clamp(52px,min(7vw,10vh),104px)/.94 Arial;letter-spacing:-.067em;margin:20px 0 32px}
+#start em{color:var(--aqua);font-style:normal}
+.choices,#levels{display:flex;gap:10px;margin:13px 0}
+.choices{margin-bottom:32px}
+#start button,#map button,#device button,#device input{border-radius:13px;background:#151d30d9;border:1px solid #ffffff35;font-size:14px;font-weight:600;transition:.15s;backdrop-filter:blur(12px)}
+#start button:hover,#map button:hover,#device button:hover{border-color:var(--aqua);transform:translateY(-2px)}
+.choices button,#levels button{flex:1;padding:13px 6px}
+#start .choices button{text-align:left;padding:18px}
+.choices b{font:800 22px Arial;letter-spacing:-.8px}
+.choices small{display:block;margin-top:5px;opacity:.85}
+#start #three,#start #continue,#world #lock{background:var(--aqua);color:#081725;font-weight:800}
+#start #three:after{content:'↗';position:absolute;top:14px;right:14px;font-size:20px}
+#start #three{position:relative}
+#levels button[aria-pressed=true]{background:#0e393b;border-color:var(--aqua);color:var(--aqua)}
+#detail,#start footer{color:#c4ccda;font-size:12px}
+#start #continue{margin-top:16px;width:100%}
+#world .hud{top:12px;gap:5px}
+#world button{font-size:12px;padding:9px 13px}
+#world #settings{left:50%;transform:translateX(-50%);z-index:3;flex-direction:column-reverse;gap:5px}
+#world #settings label{font-size:11px;padding:5px 12px}
+#world #lock{padding:12px 30px;font-size:16px;min-width:195px}
+#worldmsg{bottom:101px}
+#zone{position:absolute;left:18px;bottom:24px;text-shadow:0 1px 5px #000;pointer-events:none}
+#world.fps #zone{top:20px;bottom:auto}
+#action{position:absolute;top:55%;left:50%;transform:translateX(-50%);background:#0a1220be;padding:6px 14px;border-radius:8px;font-size:13px;pointer-events:none}
+#action:empty{display:none}
+#world #stopcast{position:absolute;right:15px;top:65px;background:#ab2643}
+#device,#map{background:#01041191;backdrop-filter:blur(5px);align-items:center;justify-content:center}
+#map section,#device section{background:#101826;border:1px solid #455264;border-radius:22px;padding:20px;width:min(540px,100%);max-height:100%;overflow:auto}
+#map p,#info{color:#bcc7d7;font-size:13px;margin:8px}
+#places{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:22px 0}
+#device section{background:linear-gradient(#04071969,#0d122acd),url(loft.png) center/cover;width:min(1100px,96vw);height:min(90dvh,705px);display:flex;flex-direction:column;border:7px solid #191b22;box-shadow:0 0 0 2px #87888c,0 28px 100px #000}
+#device.phone section{width:min(382px,94vw);height:min(770px,94dvh);border-radius:46px;padding:10px 14px}
+#status,.handle{display:none}
+.phone #status{display:flex;font-size:12px;padding:0 10px 16px}
+.phone #status i{background:#010104;width:102px;height:28px;border-radius:22px}
+.phone .handle{display:block;background:white;border-radius:4px;width:110px;height:4px;margin:12px auto 0}
+#launcher{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 10px;margin:auto;max-width:640px;width:100%;padding:24px 0}
+#device #launcher button{background:none;border:none;backdrop-filter:none;padding:0;font-size:12px;text-shadow:0 1px 5px black}
+#launcher i{display:grid;place-items:center;font:900 30px Arial;width:65px;height:65px;border-radius:19px;background:linear-gradient(145deg,#ff6551,#dc003c);margin:0 auto 7px;box-shadow:0 5px 20px #0005}
+#launcher button:nth-child(2) i{background:linear-gradient(145deg,#5df5fb,#165cef)}
+#launcher button:nth-child(3) i{background:linear-gradient(140deg,#b788ff,#6534df)}
+#launcher button:nth-child(4) i{background:linear-gradient(145deg,#63dcba,#037970)}
+#launcher button:nth-child(5) i{background:linear-gradient(145deg,#ffa72c,#be4c32)}
+#launcher button:nth-child(6) i{background:linear-gradient(145deg,#ef97da,#6b259c)}
+#viewer{flex:1;display:flex;flex-direction:column;min-height:205px;gap:6px;margin-top:12px}
+#address{margin:0 auto;max-width:none}
+#display{flex:1;min-height:60px;display:grid;place-items:center;background:#0009;border-radius:12px;overflow:hidden;grid-template:100%/100%}
+#display>*{width:100%;height:100%;border:0}
+#external{color:var(--aqua);font-size:13px;padding:6px}
+#device button,#device input{font-size:13px;padding:9px}
+#world .hud button,#world .row button{backdrop-filter:blur(10px)}
+@media(max-width:900px){#world .hud{padding:0 5px}#world button{font-size:11px;padding:7px 9px}#zone{bottom:auto;top:82px;font-size:10px}#worldmsg{font-size:11px}}
+@media(pointer:coarse),(max-width:660px){#world:not(.fps) #settings{display:flex;bottom:50px}#world #settings label{display:none}#world #lock{font-size:12px;padding:8px;min-width:154px}#worldmsg{bottom:92px}#stat{display:none}#start[open]{background-position:63% center;padding:4vh 5vw}#start::before{background:#06091499}#start h1{font-size:14vw}#start .choices button{padding:14px 9px}.choices b{font-size:19px}#start #three:after{display:none}}
+@media(max-height:510px){#worldmsg{display:none}#world #settings label{display:none}#launcher{gap:12px}#launcher i{width:44px;height:44px}#device section{padding:8px}}
