@@ -63,6 +63,12 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
 .disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0000,#7ff6,#0000 25%,#f7f5,#0000 50%,#ff76,#0000 75%);mix-blend-mode:screen}
 .spark{position:fixed;left:50%;top:45%;width:9px;height:9px;border-radius:2px;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#box{animation:none}}
+.media.real{width:62%;border:0;border-radius:0;box-shadow:none;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 8px 10px #000)}
+.real::before,.real::after{display:none}
+#page{flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;display:grid;grid-template:100%/100%;place-items:center}
+#page img{max-width:100%;max-height:100%;pointer-events:none}
+.sheet{width:min(100%,460px);height:100%;overflow:hidden;background:#f4f4f4;color:#222;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px;justify-content:center;font-size:14px;white-space:pre-line}
+.sheet img{min-height:0;object-fit:contain}
 </style>
 </head>
 <body>
@@ -75,7 +81,7 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
   <h2 id="title"></h2>
   <div id="stage"><div id="box"></div></div>
   <p id="hint"></p>
-  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
+  <div class="row"><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="minusz" aria-label="Уменьшить">−</button><button id="plusz" aria-label="Увеличить">+</button><button id="look">🔍 Рассмотреть</button><button id="book">📖 Буклет</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
 </dialog>
 <dialog id="add">
   <h2>Добавить свою игру</h2>
@@ -87,6 +93,11 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
     <button class="main">Поставить на полку</button>
     <button type="button" id="cancel">Отмена</button>
   </form>
+</dialog>
+<dialog id="view">
+  <div id="page"></div>
+  <p id="num"></p>
+  <div class="row"><button id="prev">← Назад</button><button id="nextp" class="main">Дальше →</button><button id="back">Закрыть</button></div>
 </dialog>
 <script>
 const $ = id => document.getElementById(id);
@@ -223,7 +234,7 @@ function build(){
   el('f', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
   for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f', box, {height:D+'px', top:top+'px', transform:t});
   const tray = el('f tray', box, {transform:`translateZ(${D/2-3}px)`, transformStyle:'preserve-3d', backfaceVisibility:'hidden'});
-  paint(el('media ' + (game.plat === 'switch' ? 'cart' : 'disc'), tray), big.media || art);
+  paint(el('media ' + (big.media ? 'real' : game.plat === 'switch' ? 'cart' : 'disc'), tray), big.media || art, big.media ? 'contain' : 'cover');
   const lid = el('', box); lid.id = 'lid';
   const front = el('f', lid, {transform:`translateZ(${D/2}px)`});
   paint(front, art, '100% 100%'); if(!art) front.textContent = game.name;
@@ -261,7 +272,7 @@ function next(){
 }
 
 function open(g){
-  game = g; stage = 0; rx = -6; ry = -28; art = null; big = {};
+  game = g; stage = 0; rx = -6; ry = -28; art = null; big = {}; zoom = 1; $('box').style.scale = 1;
   $('title').textContent = g.name;
   $('del').hidden = !g.own;
   $('keep').hidden = !!g.own;
@@ -276,23 +287,85 @@ $('flip').onclick = () => { ry += 180; turn(); };
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclose = () => game = null;
 
-let drag, moved;
-$('stage').onpointerdown = e => { drag = [e.clientX,e.clientY]; moved = 0; $('stage').setPointerCapture(e.pointerId); };
-$('stage').onpointermove = e => {
-  if(!drag){
-    if(e.pointerType === 'mouse' && stage < 2){
-      const tx = (e.clientX/innerWidth - .5)*30, ty = (.5 - e.clientY/innerHeight)*16;
-      $('box').style.transform = `rotateX(${rx+ty}deg) rotateY(${ry+tx}deg)`;
-    }
-    return;
+/* жесты: один палец крутит или двигает, два пальца и колёсико увеличивают */
+function gestures(node, h){
+  const pts = new Map(); let moved = 0, pinched = false;
+  const gap = () => { const [a,b] = [...pts.values()]; return Math.hypot(a.x-b.x, a.y-b.y); };
+  node.onpointerdown = e => {
+    if(!pts.size){ moved = 0; pinched = false; }
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY}); node.setPointerCapture(e.pointerId);
+  };
+  node.onpointermove = e => {
+    const p = pts.get(e.pointerId);
+    if(!p) return h.hover?.(e);
+    const dx = e.clientX-p.x, dy = e.clientY-p.y, before = pts.size === 2 && gap();
+    p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx)+Math.abs(dy);
+    if(before){ pinched = true; h.zoom(gap()/before); }
+    else if(!pinched) h.drag(dx, dy, moved);
+  };
+  node.onpointerup = node.onpointercancel = e => {
+    pts.delete(e.pointerId);
+    if(e.type === 'pointerup' && !pts.size && !pinched && moved < 6) h.tap?.();
+  };
+  node.onwheel = e => { e.preventDefault(); h.zoom(e.deltaY < 0 ? 1.12 : .89); };
+}
+let zoom = 1;
+const setZoom = k => { zoom = Math.max(.6, Math.min(3, zoom*k)); $('box').style.scale = zoom; };
+gestures($('stage'), {
+  zoom: setZoom,
+  drag(dx, dy, moved){
+    if(stage === 0){ if(moved > 90) next(); return; }
+    ry += dx*.6; rx = Math.max(-40, Math.min(40, rx-dy*.3)); turn();
+  },
+  tap(){ if(stage) next(); },
+  hover(e){
+    if(e.pointerType !== 'mouse' || stage > 1) return;
+    $('box').style.transform = `rotateX(${rx + (.5-e.clientY/innerHeight)*16}deg) rotateY(${ry + (e.clientX/innerWidth-.5)*30}deg)`;
   }
-  const dx = e.clientX-drag[0], dy = e.clientY-drag[1];
-  drag = [e.clientX,e.clientY]; moved += Math.abs(dx)+Math.abs(dy);
-  if(stage === 0){ if(moved > 90){ drag = null; next(); } return; }
-  ry += dx*.6; rx = Math.max(-40, Math.min(40, rx-dy*.3)); turn();
+});
+$('plusz').onclick = () => setZoom(1.3);
+$('minusz').onclick = () => setZoom(1/1.3);
+
+/* ---------- просмотр крупно и буклет ---------- */
+let pages = [], at = 0, z = 1, px = 0, py = 0;
+const node = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const place = () => $('page').firstChild.style.transform = `translate(${px}px,${py}px) scale(${z})`;
+function show(i){
+  at = (i + pages.length) % pages.length; z = 1; px = py = 0;
+  $('page').replaceChildren(pages[at]); place();
+  $('num').textContent = `${at+1} из ${pages.length}`;
+}
+function view(list){ pages = list; $('view').showModal(); show(0); }
+const picture = src => node('img', {src, alt:game.name, draggable:false});
+gestures($('page'), {
+  zoom(k){ z = Math.max(1, Math.min(6, z*k)); if(z === 1) px = py = 0; place(); },
+  drag(dx, dy){ if(z > 1){ px += dx; py += dy; place(); } },
+  tap(){ z = z > 1 ? 1 : 2.5; px = py = 0; place(); }
+});
+$('prev').onclick = () => show(at-1);
+$('nextp').onclick = () => show(at+1);
+$('back').onclick = () => $('view').close();
+$('look').onclick = () => {
+  const list = [game.img, game.back, game.spine, game.media].filter(Boolean).map(picture);
+  if(list.length) view(list);
+  else $('hint').textContent = 'У этой игры нет картинок для просмотра.';
 };
-$('stage').onpointerup = () => { if(drag && moved < 6 && stage) next(); drag = null; };
-$('stage').onpointercancel = () => drag = null;
+$('book').onclick = async () => {
+  const g = game;
+  let info;
+  if(/^\d+$/.test(g.id)){
+    try{ info = (await (await fetch(`data/info/${g.id % 200}.json`)).json())[g.id]; }catch{}
+  }
+  if(game !== g) return;
+  const [text, dev, date, shots=[]] = info || [];
+  const sheet = (...kids) => node('article', {className:'sheet'}, ...kids);
+  const list = [sheet(node('h3', {textContent:g.name}), ...(g.img ? [picture(g.img)] : []))];
+  if(text) list.push(sheet(node('h3', {textContent:'Об игре'}), node('p', {textContent:text})));
+  if(dev || date) list.push(sheet(node('h3', {textContent:'Выходные данные'}), node('p', {textContent:`Разработчик: ${dev || 'неизвестен'}\nДата выхода: ${date || 'неизвестна'}`})));
+  for(const f of shots) list.push(sheet(picture('https://images.launchbox-app.com/' + f)));
+  if(list.length === 1) list.push(sheet(node('p', {textContent:'Для этой игры в каталоге пока нет описания и скриншотов.'})));
+  view(list);
+};
 
 /* ---------- свои игры ---------- */
 // уменьшаем фото, чтобы оно поместилось в память браузера

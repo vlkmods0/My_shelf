@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 PLATFORMS = {'nintendo switch':'switch', 'sony playstation 4':'ps4', 'sony playstation 5':'ps5', 'windows':'steam'}
 TYPES = ['Box - Front', 'Box - Back', 'Box - Spine', ('Cart - Front', 'Disc')]
+SHOT = 'Screenshot - Gameplay'
 REGIONS = ['North America', 'United States', 'World', 'Europe', None]
 
 if not os.path.exists('Metadata.zip'):
@@ -12,7 +13,7 @@ if not os.path.exists('Metadata.zip'):
         while chunk := r.read(1 << 20):
             f.write(chunk)
 
-games, images = {}, {}
+games, images, info, shots = {}, {}, {}, {}
 with zipfile.ZipFile('Metadata.zip') as z, z.open('Metadata.xml') as xml:
     context = ET.iterparse(xml, events=('start','end'))
     _, root = next(context)
@@ -23,10 +24,13 @@ with zipfile.ZipFile('Metadata.zip') as z, z.open('Metadata.xml') as xml:
         if e.tag == 'Game':
             plat = PLATFORMS.get((e.findtext('Platform') or '').lower())
             if plat:
+                info[gid] = [(e.findtext('Overview') or '')[:800], e.findtext('Developer') or '', (e.findtext('ReleaseDate') or '')[:10]]
                 games[gid] = (plat, e.findtext('Name'), int(e.findtext('CommunityRatingCount') or 0))
         elif gid in games:
             kind, region = e.findtext('Type'), e.findtext('Region')
             rank = REGIONS.index(region) if region in REGIONS else len(REGIONS)
+            if kind == SHOT and len(shots.setdefault(gid, [])) < 5:
+                shots[gid].append(e.findtext('FileName'))
             for slot, wanted in enumerate(TYPES):
                 if kind == wanted or (isinstance(wanted, tuple) and kind in wanted):
                     best = images.setdefault(gid, {})
@@ -47,3 +51,12 @@ for plat in PLATFORMS.values():
     with open(f'data/{plat}.json','w',encoding='utf-8') as f:
         json.dump([r[2] for r in rows], f, ensure_ascii=False, separators=(',',':'))
     print(plat, len(rows))
+
+os.makedirs('data/info', exist_ok=True)
+parts = [{} for _ in range(200)]
+for gid in games:
+    if 0 in images.get(gid, {}):
+        parts[int(gid) % 200][gid] = info[gid] + [shots.get(gid, [])]
+for n, part in enumerate(parts):
+    with open(f'data/info/{n}.json','w',encoding='utf-8') as f:
+        json.dump(part, f, ensure_ascii=False, separators=(',',':'))
