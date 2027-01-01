@@ -19,7 +19,10 @@ function townModel(id){
  return new Promise((resolve,reject)=>new THREE.GLTFLoader().parse(bytes.buffer,'',o=>resolve(o.scene),reject))
 }
 function townTexture(name){
- const t=new THREE.TextureLoader().load('data:image/jpeg;base64,'+townFiles[name],()=>G.dirty=true)
+ let t
+ G.assets.push(new Promise((resolve,reject)=>{
+  t=new THREE.TextureLoader().load('data:image/jpeg;base64,'+townFiles[name],()=>{G.dirty=true;resolve()},undefined,reject)
+ }))
  delete townFiles[name]
  t.encoding=THREE.sRGBEncoding;return t
 }
@@ -59,7 +62,7 @@ function streetSurface(){
  G.sky.visible=false;G.sky.rotation.y=-Math.PI/2;G.sky.raycast=()=>{};G.scene.add(G.sky)
  G.reflection=sky
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(218,278),std(0x999da7,{map:t,normalMap:normal,roughness:.79,normalScale:new THREE.Vector2(.45,.45)}))
- floor.position.set(8,-.05,9);floor.rotation.x=-Math.PI/2;G.scene.add(floor)
+ wetAsphalt(floor);floor.position.set(8,-.05,9);floor.rotation.x=-Math.PI/2;G.scene.add(floor)
  const sun=G.sunlight=new THREE.DirectionalLight(0xffd4a0,1.18);sun.position.set(-30,36,17);G.scene.add(sun)
  // Long boulevards, side streets and pavements.
  const lines=[],yellow=[],slabs=[],edges=[]
@@ -183,11 +186,13 @@ async function vehicles(){
  startTraffic()
 }
 async function town(){
- try{
-  await script('data/city/surface.js')
-  streetSurface()
-  await Promise.all([['metro',blocks],['lounge',furnish],['motor',vehicles]].map(async ([name,fn])=>{await script('data/city/'+name+'.js');await fn()}))
- }catch(e){console.error(e);$('worldmsg').textContent='Часть моделей не загрузилась. Проверь папку data/city.'}
+ await script('data/city/surface.js')
+ streetSurface();G.floorReady=true;phase(38,'Кварталы и здания')
+ let done=0
+ await Promise.all([['metro',blocks],['lounge',furnish],['motor',vehicles]].map(async ([name,fn])=>{
+  await script('data/city/'+name+'.js');await fn()
+  phase(38+13*(++done),['Парк машин и мебель','Городское движение','Карта собрана'][done-1])
+ }))
 }
 function vehicleClear(c,x,z,a){
  const sn=Math.sin(a),cs=Math.cos(a)
@@ -199,9 +204,9 @@ function vehicleClear(c,x,z,a){
 }
 function park(){
  if(!driving)return
- driving.speed=0;driving=null;G.move={};G.dirty=true;G.lift=G.vy=0
+ neutral();driving.speed=0;driving=null;G.move={};G.dirty=true;G.lift=G.vy=0
  world.classList.remove('driving');$('ride').textContent='За руль';$('action').textContent=''
- G.cam.fov=68;G.pitch=-.16;instructions()
+ G.cam.fov=+$('angleView').value;G.pitch=-.16;instructions()
 }
 function getOut(){
  if(!driving)return
@@ -219,8 +224,8 @@ function nearby(){
 }
 function enterCar(c){
  if(!c||driving)return
- floorMode(false);driving=c;lockedView=0;G.move={};G.dirty=true;G.cam.fov=66
- world.classList.add('driving')
+ neutral();floorMode(false);driving=c;lockedView=0;G.move={};G.dirty=true;G.cam.fov=66
+ world.classList.add('driving');$('ride').hidden=false
  $('ride').textContent='Выйти';$('action').textContent='';$('aim').classList.remove('hot')
  $('worldmsg').textContent='W газ · S тормоз и задний ход · A/D руль · Пробел ручник · C камера · E выйти'
 }
@@ -230,7 +235,7 @@ function ride(){
 }
 function drive(dt){
  const c=driving,p=c.root.position,m=G.move
- const throttle=Number(!!m.w)-Number(!!m.s),steer=Number(!!m.a)-Number(!!m.d)
+ const throttle=Number(!!m.w)-Number(!!m.s),steer=Math.max(-1,Math.min(1,Number(!!m.a)-Number(!!m.d)-stickX))
  const braking=m.jump||throttle*c.speed<0
  const limit=c.id==='concept'?28:21
  const before=[c.speed,c.angle,c.spin,c.turn,lockedView,braking].join()

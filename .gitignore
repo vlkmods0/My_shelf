@@ -1,0 +1,5 @@
+Metadata.zip
+site/
+__pycache__/
+data/info/
+data/*.json

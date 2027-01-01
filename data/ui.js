@@ -1,6 +1,6 @@
 let quality=1,stream=null,videoTexture=null,screenVideo=null,sharePending=false
 const tvs=[]
-try{quality=Number(localStorage.getItem('graphics')??1)}catch{}
+try{quality=Number(localStorage.getItem('graphics')??(matchMedia('(pointer:coarse)').matches?0:1))}catch{}
 function graphics(q){
  quality=[0,1,2].includes(q)?q:1
  try{localStorage.setItem('graphics',quality)}catch{}
@@ -22,7 +22,7 @@ function graphics(q){
 Array.from($('levels').children).forEach((b,i)=>b.onclick=()=>graphics(i))
 function menu(){
  releaseMouse()
- $('continue').hidden=!world.open
+ $('openMap').hidden=$('continue').hidden=!world.open;$('three').hidden=world.open
  $('owned').textContent='В коллекции · '+shelfList().length
  $('stat').textContent=Object.values(window.gameCatalog||{}).reduce((n,a)=>n+a.length,0).toLocaleString('ru')+' изданий'
  $('start').showModal()
@@ -43,10 +43,10 @@ const routes=[
  ['Спальня',10,-4.5,.62],['Улица',8,5,Math.PI],['Магазин',8,15.65,Math.PI]
 ]
 function navigate(i){
- park();floorMode(i<5)
+ if(G.seated)stand();park();floorMode(i<5)
  const [,x,z,yaw]=routes[i]
  Object.assign(G,{x,z,yaw,pitch:-.13,move:{},lift:0,vy:0})
- G.cam.fov=69
+ G.cam.fov=+$('angleView').value
  $('map').close();instructions()
 }
 routes.forEach(([name],i)=>$('places').append(node('button',{textContent:name,onclick:()=>navigate(i)})))
@@ -60,7 +60,7 @@ function zone(){
  return routes[z>14.5?6:z>3.5?5:x<4?0:x>12?z>1?3:2:z< -3.5?4:1][0]
 }
 function television(m){
- m.userData.act=()=>media(false);m.userData.label='Телевизор'
+ m.userData.act=()=>openTV(m);m.userData.label='Телевизор'
  tvs.push([m,m.material])
 }
 function media(phone=true){
@@ -148,6 +148,7 @@ $('share').onclick=async()=>{
  try{
   const source=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:24},audio:false})
   if(!$('device').open||currentApp!=='cast'||$('viewer').hidden){source.getTracks().forEach(t=>t.stop());return}
+  if(tv.screen.firstChild)stopTV()
   stream=source
   screenVideo=node('video',{muted:true,autoplay:true,playsInline:true,srcObject:stream})
   stream.getVideoTracks()[0].onended=stopCast

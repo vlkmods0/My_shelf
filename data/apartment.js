@@ -1,7 +1,7 @@
 // The 24th floor and the street share the same world coordinates.
 const floorHeight=69
 function floorMode(up){
- G.upstairs=up;G.move={};G.vy=G.lift=0;G.dirty=true
+ if(G.seated)stand();G.upstairs=up;G.move={};G.vy=G.lift=0;G.dirty=true
  G.scene.fog=up?G.twilight:G.streetFog
  G.dusk.visible=true
  if(G.sky)G.sky.visible=false
@@ -17,7 +17,7 @@ function lift(){
  if(driving||!G)return
  const down=G.upstairs
  if(down)navigate(5)
- else {floorMode(true);Object.assign(G,{x:8,z:2.56,yaw:0,pitch:-.14});G.cam.fov=72}
+ else {floorMode(true);Object.assign(G,{x:8,z:2.56,yaw:0,pitch:-.14});G.cam.fov=+$('angleView').value}
  const n=$('landing')
  n.textContent=down?'01  /  ВЫХОД НА УЛИЦУ':'24  /  КВАРТИРА'
  n.getAnimations().forEach(a=>a.cancel())

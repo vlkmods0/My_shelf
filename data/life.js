@@ -85,7 +85,7 @@ function initLife(){
  }
  for(let x of [-10.1,-4.1,2.9,14.9,20.9,24.9])for(let z of [4.53,13.47])pools.push([x,.03,z,8,9])
  lightSheet(pools,0xffb468,.63)
- initWalkers()
+ createRain();initWalkers()
  updateSky()
 }
 function updateSky(){
@@ -295,9 +295,9 @@ function pedestrians(dt){
 function alive(dt,t){
  life.elapsed+=dt
  life.hour=(life.hour+dt/20)%24
- if(!G.dirty&&!driving&&t-(life.rendered||0)<(G.upstairs?110:32))return
+ if(!G.dirty&&!driving&&t-(life.rendered||0)<(G.upstairs&&weather.rain<.01?110:32))return
  life.rendered=t
  const delta=Math.min(.35,life.elapsed-(life.moved||0));life.moved=life.elapsed
- updateSky();cityMotion(delta);pedestrians(delta)
+ updateSky();updateWeather(delta);cityMotion(delta);pedestrians(delta)
  G.dirty=true
 }

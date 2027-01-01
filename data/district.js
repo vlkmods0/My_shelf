@@ -98,6 +98,7 @@ function district(){
  if(location.protocol!=='file:'){
   const pic=new Image()
   pic.onload=()=>{art.image=pic;art.needsUpdate=true;G.dirty=true}
+  G.assets.push(new Promise(ok=>{pic.addEventListener('load',ok);pic.addEventListener('error',ok)}))
   pic.src='data/loft.png'
  }
  television(plane(4.426,1.65,-1.15,3.11,1.72,art,side))
@@ -150,7 +151,6 @@ function district(){
  box(15.46,1.015,-2.95,.79,.03,.59,0x53687a)
  C(group,.034,.41,0xb5c1d0,15.46,1.21,-3.21);box(15.46,1.4,-3.05,.06,.06,.38,0xb5c1d0)
  box(15,.55,-.55,2.25,1,.82,oak,true);box(15,1.08,-.55,2.5,.09,1.15,cream)
- for(let i=0;i<7;i++)sphere(15+Math.sin(i)*.18,1.22,-.55+Math.cos(i)*.15,.1,.1,.1,[0xef7430,0xb82c25,0x98ba4c][i%3])
  for(let x of [14.22,15.74]){pend(x,-.55,.78);C(group,.23,.12,coal,x,.76,.34);C(group,.05,.7,brass,x,.37,.34);block(x,.34,.43,.43)}
  // Bathroom
  box(14.5,.02,2.25,5,.04,2.46,std(0xbddae1,{map:tile}))
@@ -214,19 +214,19 @@ function district(){
  sign('GAME   SCOPE',8,2.99,14.28,5.12,.93,pi,'#82ffef')
  box(8,2.47,14.26,8.3,.044,.05,red)
  for(let x of [5.5,8,10.5])box(x,3.064,17.55,.075,.035,5.9,cool)
- const storeGames=editions.slice(0,15)
- const colors=[0x3f89ff,0x213cbd,0x262837,0xe03336,0x4067a7]
- for(let i=0;i<5;i++){
-  const x=5.12+i*1.44,plat=storeGames[i].plat
-  box(x,1.23,20.06,1.37,2.44,.57,0x372b45,true)
-  const banner=sign(P[plat].name,x,2.24,19.75,1.32,.33,pi)
+ const storeGames=editions.slice(0,18)
+ const colors=[0x3f89ff,0x213cbd,0x262837,0xe03336,0x4067a7,0xff2544]
+ for(let i=0;i<6;i++){
+  const x=4.98+i*1.21,plat=storeGames[i].plat
+  box(x,1.23,20.06,1.18,2.44,.57,0x372b45,true)
+  const banner=sign(P[plat].name,x,2.24,19.75,1.16,.33,pi)
   banner.userData={act:()=>catalog(plat),label:'Каталог · '+P[plat].name}
   for(let j=0;j<3;j++){
-   const g=storeGames[i+j*5],y=.52+j*.59
-   box(x,y-.273,19.61,1.38,.044,.52,colors[i])
-   for(let k=0;k<12;k++)box(x-.635+k*.054,y-.025,19.58,.048,.456,.24,k%3?colors[i]:cream)
+   const g=storeGames[i+j*6],y=.52+j*.59
+   box(x,y-.273,19.61,1.18,.044,.52,colors[i])
+   for(let k=0;k<12;k++)box(x-.55+k*.049,y-.025,19.58,.048,.456,.24,k%3?colors[i]:cream)
    const t=paintTex(256,320,c=>{c.fillStyle='#252841';c.fillRect(0,0,256,320);c.fillStyle='#fff';c.font='bold 19px Arial';c.fillText(g.name,8,155,240)})
-   const f=plane(x+.34,y,19.44,.389,.504,t,pi)
+   const f=plane(x+.314,y,19.44,.389,.504,t,pi)
    f.userData={stock:true,act:()=>open(g),label:g.name}
    G.store.push(()=>picture3d(g.img).then(pic=>{if(pic){f.material.map.dispose();f.material.map=pic;G.dirty=true}}))
   }
@@ -306,9 +306,9 @@ function district(){
    }
  }
  // Make every box in the rack selectable.
- for(let i=0;i<5;i++)for(let j=0;j<3;j++){
-   const g=storeGames[i+j*5]
-   const pick=box(4.81+i*1.44,.52+j*.59,19.435,.688,.481,.02,std(0xffffff,{transparent:true,opacity:0,depthWrite:false}))
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+   const g=storeGames[i+j*6]
+   const pick=box(4.70+i*1.21,.52+j*.59,19.435,.725,.481,.02,std(0xffffff,{transparent:true,opacity:0,depthWrite:false}))
    pick.userData={stock:true,act:()=>open(g),label:g.name}
  }
  // Batch static surfaces in each part of the house.
@@ -320,7 +320,7 @@ function batch(group){
   if(!o.isMesh||o.userData.act||o.material.map||o.material.transparent||o.material.fog===false)continue
   const lit=o.material.isMeshStandardMaterial?1:0
   const key=[lit,Math.floor(o.position.x/7),Math.floor(o.position.z/7)].join()
-  if(!bins.has(key))bins.set(key,{lit,pos:[],nor:[],rgb:[]})
+  if(!bins.has(key))bins.set(key,{lit,pos:[],nor:[],rgb:[],parts:[]})
   const b=bins.get(key),g=o.geometry,a=g.attributes,c=o.material.color
   o.updateMatrix();normal.getNormalMatrix(o.matrix)
   for(let j=0;j<(g.index?.count||a.position.count);j++){
@@ -329,12 +329,12 @@ function batch(group){
    n.fromBufferAttribute(a.normal,i).applyMatrix3(normal).normalize()
    b.pos.push(v.x,v.y,v.z);b.nor.push(n.x,n.y,n.z);b.rgb.push(c.r,c.g,c.b)
   }
-  group.remove(o);g.dispose()
+  b.parts.push(b.pos.length/3);group.remove(o);g.dispose()
  }
- for(const {lit,pos,nor,rgb} of bins.values()){
+ for(const {lit,pos,nor,rgb,parts} of bins.values()){
   const g=new THREE.BufferGeometry()
   for(const [name,arr] of [['position',pos],['normal',nor],['color',rgb]])g.setAttribute(name,new THREE.Float32BufferAttribute(arr,3))
   const m=add(group,g,lit?std(0xffffff,{vertexColors:true}):new THREE.MeshBasicMaterial({vertexColors:true}))
-  m.castShadow=group===G.interior
+  m.userData.parts=parts;m.castShadow=group===G.interior
  }
 }
