@@ -2,7 +2,7 @@
 import json, os, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
-PLATFORMS = {'nintendo switch':'switch', 'sony playstation 4':'ps4', 'sony playstation 5':'ps5', 'windows':'steam', 'sony playstation vita':'vita'}
+PLATFORMS = {'nintendo switch 2':'switch2', 'nintendo switch':'switch', 'sony playstation 4':'ps4', 'sony playstation 5':'ps5', 'windows':'steam', 'sony playstation vita':'vita'}
 TYPES = ['Box - Front', 'Box - Back', 'Box - Spine', ('Cart - Front', 'Disc')]
 SHOT = 'Screenshot - Gameplay'
 REGIONS = ['North America', 'United States', 'World', 'Europe', None]
@@ -43,7 +43,7 @@ for plat in PLATFORMS.values():
     rows = []
     for gid, (p, name, votes) in games.items():
         pics = images.get(gid, {})
-        if p == plat and 0 in pics:
+        if p == plat and (0 in pics or plat=='switch2' or 'edition' in (name or '').lower()):
             files = [pics[i][1] if i in pics else 0 for i in range(4)]
             rows.append((1 in pics, votes, [gid, name] + files))
     rows.sort(key=lambda r: (not r[0], -r[1]))   # сначала с задней обложкой и популярные
@@ -75,5 +75,7 @@ for n in ('switch','oled','lite','switch2','ps4slim','ps4pro','ps5','ps5pro','pc
 import json
 from pathlib import Path
 data=Path('data')
-tables={k:json.loads((data/(k+'.json')).read_text(encoding='utf8')) for k in ('ps5','ps4','steam','switch','vita')}
-(data/'catalog.js').write_text('window.gameCatalog='+json.dumps(tables,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf8')
+tables={k:json.loads((data/(k+'.json')).read_text(encoding='utf8')) for k in ('ps5','ps4','steam','switch','vita','switch2')}
+from nintendo import merge,write_catalog
+merge(tables,{gid:v[2] for gid,v in info.items()})
+write_catalog(tables)

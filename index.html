@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Игровая полка</title>
 <link rel="preconnect" href="https://wsrv.nl">
 <link rel="preconnect" href="https://images.launchbox-app.com">
@@ -117,7 +117,7 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
 #world.driving #tod{top:70px}
 @media(max-width:780px){#world:not(.driving) #tod{top:104px;right:9px;padding:6px;font-size:12px}}
 </style>
-<link rel="stylesheet" href="data/ui.css"><link rel="stylesheet" href="data/drive.css"></head>
+<link rel="stylesheet" href="data/ui.css"><link rel="stylesheet" href="data/drive.css"><link rel="stylesheet" href="data/storm.css"></head>
 <body>
 <dialog id="start">
  <div class="mast"><strong><i></i> GAME SHELF</strong><span id="stat"></span></div>
@@ -128,13 +128,49 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
    <button id="two"><b>2D режим</b><small>Каталог и полка</small></button>
    <button id="three"><b>3D режим</b><small>Квартира и город</small></button>
   </div>
-  <div class="eyebrow">02 &nbsp; / &nbsp; НАСТРОЙКИ ГРАФИКИ</div>
-  <div id="levels"><button>Низкая</button><button>Средняя</button><button>Высокая</button></div>
-  <p id="detail"></p>
+  <div class="menuActions"><button onclick="prefs()">⚙　Настройки</button><button id="openMap" onclick="$('start').close();mapMenu()">Карта</button></div>
   <button id="continue" hidden>Вернуться в игру &nbsp; →</button>
  </section>
  <footer>GAME SHELF &nbsp; / &nbsp; NIGHT CITY &nbsp; &nbsp; <span id="owned"></span></footer>
 </dialog>
+<dialog id="prefs">
+ <section>
+  <div class="prefsTitle"><span>Настройки</span><button onclick="$('prefs').close()" aria-label="Закрыть">✕</button></div>
+  <nav id="sections"><button data-page="image">Графика</button><button data-page="inputs">Управление</button><button data-page="audio">Звук</button></nav>
+  <div id="pg-image">
+   <small>КАЧЕСТВО</small><div id="levels"><button>Низкая</button><button>Средняя</button><button>Высокая</button></div>
+   <p id="detail"></p>
+   <label>Модели консолей<select id="modelSet"><option value="new">Новые</option><option value="old">Старые</option></select></label>
+   <button id="previewModels">Сравнить модели в 3D →</button>
+   <label>Поле зрения <output></output><input id="angleView" type="range" min="52" max="95" value="70" data-unit="°"></label>
+   <label>Перекраска декора при нажатии<input type="checkbox" id="repaint" checked></label>
+   <label>Отражения на дороге<input type="checkbox" id="mirrors" checked></label>
+   <label>Вспышки молний<input type="checkbox" id="flashes" checked></label>
+   <label>Погода<select id="weatherPicker"><option>Авто</option><option>Ясно</option><option>Дождь</option><option>Гроза</option><option>Туман</option></select></label>
+   <button id="wideScreen">На весь экран</button>
+  </div>
+  <div id="pg-inputs" hidden>
+   <label>Чувствительность <output></output><input id="sense" type="range" min="15" max="200" value="80"></label>
+   <label>Инверсия по вертикали<input type="checkbox" id="invert"></label>
+   <label>Сенсорные кнопки<select id="touchMode"><option>Авто</option><option>Всегда</option><option>Скрыть</option></select></label>
+   <label>Размер джойстика <output></output><input id="padSize" type="range" min="85" max="132" value="108" data-unit=" px"></label>
+   <label>Джойстик справа<input id="lefty" type="checkbox"></label>
+   <p>WASD — движение · Shift — бег · Пробел — прыжок или тормоз · E — действие · V — машина · C — камера · L — лифт · P — телефон · M — карта · J — плеер · I — каталог · R — распаковка · F — полка · T — время · B — погода · Esc — курсор.</p>
+   <p>На телефоне веди пальцем по экрану для обзора. Отклони джойстик до края для бега. Коснись предмета для взаимодействия.</p>
+  </div>
+  <div id="pg-audio" hidden>
+   <label>Эффекты <output></output><input type="range" id="sfx" value="70" min="0" max="100" data-unit="%"></label>
+   <label>Гром <output></output><input type="range" id="thunder" value="55" min="0" max="100" data-unit="%"></label>
+   <p>Музыка и телевизор регулируются в своих плеерах.</p>
+  </div>
+  <div class="prefsTitle"><button id="resetPrefs">По умолчанию</button><button class="done" onclick="$('prefs').close()">Готово</button></div>
+ </section>
+</dialog>
+<dialog id="paintPanel"><section>
+ <strong>Отделка квартиры</strong>
+ <div id="swatches"></div>
+ <div class="row"><button id="original">Исходный цвет</button><button id="undoColor">Отмена</button><button id="keepColor">Готово</button></div>
+ </section></dialog>
 <dialog id="map">
  <section><h2>Куда пойдём?</h2><p>Выбери место для быстрого перехода</p><div id="places"></div>
  <button onclick="$('map').close()">Закрыть</button></section>
@@ -163,12 +199,16 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
   <button id="rooms">🎮 Консоли в 3D</button>
   <form id="form"><input id="q" placeholder="Название на английском" aria-label="Поиск"><button class="main">Найти</button><button type="button" id="plus">+ Своя</button></form>
 </header>
-<main><p id="msg"></p><div id="shelf"></div><button id="showMore" hidden>Показать ещё</button></main>
+<main><div id="nFilters" hidden>
+<select id="nStatus" aria-label="Статус издания"><option value="all">Все издания</option><option value="out">Вышедшие</option><option value="next">Ожидаемые</option><option value="unknown">Без даты</option></select>
+<select id="nSort" aria-label="Сортировать"><option value="original">Подборка</option><option value="recent">Сначала новые</option><option value="abc">По названию</option></select>
+<small id="snapshot"></small></div><p id="msg"></p><div id="shelf"></div><button id="showMore" hidden>Показать ещё</button></main>
 <dialog id="dlg">
-  <h2 id="title"></h2>
+  <div class="caseHead"><small id="casePlat"></small><h2 id="title"></h2><button id="close" aria-label="Закрыть">✕</button></div>
+  <div id="caseTools"><button id="flatCase">Спереди</button><button id="spineCase">Корешок</button><button id="flip">Повернуть 180°</button><button id="casePan">Сдвиг</button><button id="autoSpin">Авто ↻</button><button id="minusz" aria-label="Уменьшить">−</button><span id="magnify"></span><button id="plusz" aria-label="Увеличить">+</button><button id="resetCase">Сброс</button></div>
   <div id="stage"><div id="box"></div></div>
   <p id="hint"></p>
-  <div class="row"><button id="placeGame" hidden class="main">Поставить в шкаф</button><button id="step" class="main"></button><button id="flip">Перевернуть</button><button id="minusz" aria-label="Уменьшить">−</button><button id="plusz" aria-label="Увеличить">+</button><button id="look">🔍 Рассмотреть</button><button id="book">📖 Буклет</button><button id="put">🎮 В консоль</button><button id="down">⬇ Скачать</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button><button id="close">Закрыть</button></div>
+  <div class="row"><button id="placeGame" hidden class="main">Поставить в шкаф</button><button id="step" class="main"></button><button id="look">🔍 Рассмотреть</button><button id="book">📖 Буклет</button><button id="put">🎮 В консоль</button><button id="down">⬇ Скачать</button><button id="keep" class="main">★ На мою полку</button><button id="del">Удалить с полки</button></div>
 </dialog>
 <dialog id="add">
   <h2>Добавить свою игру</h2>
@@ -197,23 +237,75 @@ nav button[aria-pressed=true],.main{background:linear-gradient(color-mix(in srgb
 </dialog>
 <dialog id="room">
   <div class="row" id="models"></div>
+  <div id="compare"><button data-version="old">Старая модель</button><button data-version="new">Новая модель</button><button id="centerView">Сбросить вид</button></div>
   <div id="scene"></div>
   <p id="roommsg"></p>
   <div class="row"><button id="insert" class="main">Вставить игру</button><button id="leave">Закрыть</button></div>
 </dialog>
 <dialog id="world">
-  <div id="landing"></div><div id="view3d"></div><div id="aim"></div>
-  <div id="settings"><button id="lock">Играть</button><label>Чувствительность <input id="sense" type="range" min="15" max="200" value="80"></label></div>
-  <button id="tod" title="T — сменить время суток" onclick="nextHour()">◒ 17:42</button><div id="zone"></div><div id="action"></div><button hidden id="stopcast">Стоп · показ экрана</button>
+  <div id="landing"></div><div id="view3d"></div><div id="liveScreen"></div>
+<div id="tvRemote" hidden>
+ <div class="remoteHead"><b>KinoRoom <small>TV</small></b><button id="foldTV">В комнату ↘</button></div>
+ <form id="tvAddress"><input id="tvSource" placeholder="YouTube, Twitch, MP4, WebM или сайт" aria-label="Адрес видео"><button>Смотреть</button></form>
+ <div id="tvTools"><button id="fileTV">Видео с устройства</button><input type="file" id="videoFile" hidden accept="video/*"><button id="castTV">Мой экран</button><button id="tvDark">Киносвет</button><button id="expandTV">Во весь экран</button><button id="endTV">Выключить</button><a id="outsideTV" hidden target="_blank" rel="noopener noreferrer">Открыть ↗</a></div>
+ <p id="tvNote" role="status"></p>
+</div>
+<div id="aim"></div>
+  <div id="settings"><button id="lock">Играть</button></div>
+<section id="radio" aria-label="Музыкальный плеер">
+ <div id="radioBar">
+  <button id="tune" aria-expanded="false" aria-controls="tuner" title="Плеер · J"><i></i><span id="station">Музыка</span><small>⌄</small></button>
+  <button id="toggleSong" hidden title="Пауза или воспроизведение">Ⅱ</button>
+  <button id="cut" hidden title="Отключить источник">■</button>
+ </div>
+ <div id="tuner" hidden>
+  <div class="tuneHead"><strong>Источник звука</strong><button id="fold" aria-label="Свернуть">✕</button></div>
+  <div id="sources"><button data-source="link">Ссылка</button><button data-source="local">Файлы</button><button data-source="tab">Вкладка Chrome</button></div>
+  <section id="from-link">
+   <p>Spotify · SoundCloud · YouTube / Music</p>
+   <form id="addStation"><input id="songUrl" aria-label="Ссылка на трек или плейлист" placeholder="Вставь ссылку на трек или плейлист" required autocomplete="off"><button>Открыть</button></form>
+  </section>
+  <section id="from-local" hidden>
+   <p>Выбери один или несколько аудиофайлов с устройства.</p>
+   <button id="browseMusic">Выбрать файлы</button><input type="file" id="songs" multiple hidden accept="audio/*">
+  </section>
+  <section id="from-tab" hidden>
+   <p>Выбери другую вкладку Chrome и включи «Поделиться аудио вкладки». Браузер также запросит показ видео. Игра использует только звук и ничего не записывает.</p>
+   <button id="grabAudio">Выбрать вкладку</button>
+  </section>
+  <div id="deck" hidden>
+   <div id="widget"></div>
+   <audio id="soundOut" tabindex="-1" controls playsinline hidden></audio>
+   <div id="playlist" hidden><button id="prevTrack" title="Назад">◀</button><span id="nowPlaying"></span><button id="nextTrack" title="Дальше">▶</button></div>
+   <label id="tabGain" hidden>Громкость вкладки <input type="range" min="0" max="1" step=".01" value=".75" id="tabVol"></label>
+   <a id="service" hidden target="_blank" rel="noopener noreferrer">Открыть в сервисе ↗</a>
+   <button id="stopMusic">Отключить</button>
+  </div>
+  <p id="soundStatus" role="status"></p>
+ </div>
+</section>
+<div id="conditions"><button id="climate" onclick="changeWeather()">☀ Ясно · А</button><button id="tod" title="T — сменить время суток" onclick="nextHour()">◒ 17:42</button></div><div id="zone"></div><div id="action"></div><button hidden id="stopcast">Стоп · показ экрана</button>
   <div id="dash"><div><canvas id="radar" width="320" height="320"></canvas><small><span style="color:#ffe184">■ Квартира</span> · <span style="color:#f78cbd">■ Магазин</span></small></div>
 <div class="speed"><small id="gear"></small><b id="km">0</b> км/ч</div></div>
-<div class="hud"><button id="camera" onclick="lockedView=(lockedView+1)%3">Камера</button><button id="ride" onclick="ride()" disabled>Загрузка авто…</button><button id="options">Меню</button><button id="travel">Карта</button><button id="phone">Телефон</button><button id="vista" onclick="panorama()">У окна</button><button id="overview">Игровая</button><button id="lift" onclick="lift()">Лифт ↓</button><button id="cabinet">Шкаф</button><button id="more" hidden></button><button id="exit">Каталог</button></div><p id="worldmsg"></p>
-  <div class="row"><button id="brake" data-m="jump">Ручник</button><button data-m="a">←</button><button data-m="w">↑</button><button data-m="s">↓</button><button data-m="d">→</button><button id="unpack" class="main">Распаковать</button></div>
-</dialog>
-<script src="data/life.js"></script><script src="data/apartment.js"></script><script src="data/drive.js"></script><script src="data/district.js"></script><script src="data/catalog.js"></script><script src="data/fps.js"></script><script src="data/three.js"></script><script src="data/loader.js"></script><script src="data/models.js"></script><script src="data/art.js"></script><script>
+<div id="loading" role="status" hidden>
+ <div class="brand"><i></i> GAME SHELF</div>
+ <section><small>ЗАГРУЗКА МИРА</small><h2 id="loadText">Квартира</h2>
+ <div class="track"><div id="loadBar"></div></div><div class="loadRow"><span id="loadTip">Этаж 24 · Городской квартал</span><b id="loadPct">0%</b></div>
+ <button id="again" hidden onclick="location.reload()">Повторить</button><button id="skipWorld" hidden onclick="world.close()">В каталог</button></section>
+</div>
+<div id="quick"><button id="options" title="Меню" aria-label="Меню">☰</button><button id="phone" title="Телефон · P" aria-label="Телефон"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg></button></div>
+<div id="hudActions"><button id="camera" onclick="lockedView=(lockedView+1)%3">Камера</button><button id="ride" onclick="ride()" disabled>За руль</button><button id="unpack">Распаковать</button><button id="more" hidden></button></div>
+<div id="pad" aria-label="Движение"><i></i></div>
+<div id="hand"><button id="interact">Действие</button><button data-m="jump" aria-label="Прыжок">↑</button></div>
+<div id="pedals"><button data-m="s">Назад</button><button data-m="jump">Тормоз</button><button data-m="w">Газ</button></div>
+<div id="toast" role="status"></div>
+<div hidden><button id="travel"></button><button id="overview"></button><button id="lift"></button><button id="cabinet"></button><button id="exit"></button></div>
+<p id="worldmsg"></p></dialog>
+<script src="data/weather.js"></script><script src="data/life.js"></script><script src="data/apartment.js"></script><script src="data/drive.js"></script><script src="data/district.js"></script><script src="data/catalog.js"></script><script src="data/fps.js"></script><script src="data/three.js"></script><script src="data/loader.js"></script><script src="data/editionArt.js"></script><script src="data/studioModels.js"></script><script src="data/models.js"></script><script src="data/art.js"></script><script>
 const $ = id => document.getElementById(id);
 const P = {
   my:{r:.7,t:.07,h:.17, name:'★ Моя полка', color:'#c77d00', media:'диск'},
+  switch2:{r:.62,t:.06,h:.17, name:'Switch 2', color:'#df1539', media:'картридж'},
   switch:{r:.62,t:.06,h:.17, name:'Switch', color:'#e60012', media:'картридж'},
   ps4:{r:.79,t:.085,h:.171, name:'PS4', color:'#1746b5', media:'диск'},
   ps5:{r:.79,t:.085,h:.171, name:'PS5', color:'#2f7cf6', media:'диск'},
@@ -252,10 +344,29 @@ function render(games){
   seen.disconnect();
   $('shelf').replaceChildren(...games.map(g => {
     const b = document.createElement('button');
-    b.className = 'game';
+    b.className = 'game';b.style.setProperty('--c',P[g.plat].color)
+    b.title=P[g.plat].name+(g.release?' · '+gameDate(g.release):'')
     b.innerHTML = '<div class="case"></div><div class="plank"></div><div class="name"></div>';
     b.firstChild.textContent = b.lastChild.textContent = g.name;
+    b.title=g.name+' · '+b.title
+    const edition=g.name.match(/^Minecraft Dungeons: (Hero|Ultimate) Edition$/i)
+    if(edition){
+      const badge=document.createElement('strong')
+      badge.className='editionLabel'
+      badge.textContent=edition[1]+' Edition'
+      b.lastChild.textContent='Minecraft Dungeons'
+      b.append(badge)
+    }
     b.firstChild.game = g; b.firstChild.style.setProperty('--r', P[g.plat].r);
+    if(isSquare(g.img))b.firstChild.classList.add('squareArt')
+    if(g.plat==='switch2'||g.plat==='switch'){
+      b.firstChild.style.backgroundImage='linear-gradient(135deg,#101936,#243969 50%,#c62b52)'
+    }
+    if(g.plat==='switch2'||g.plat==='switch'){
+      const note=document.createElement('small')
+      note.textContent=(tab==='my'?P[g.plat].name+' · ':'')+gameDate(g.release)
+      note.dataset.state=releaseState(g.release);b.append(note)
+    }
     seen.observe(b.firstChild);
     b.onclick = () => open(g);
     return b;
@@ -263,9 +374,12 @@ function render(games){
 }
 
 const db = {};
-function entry(plat,[id,name,...files]){
- const [img,back,spine,media]=files.map(f=>f&&'https://images.launchbox-app.com/'+f)
- return {plat,id,name,img,back,spine,media}
+const isSquare=url=>typeof url==='string'&&['https://www.nintendo.com/','https://assets.nintendo.eu/','https://assets.nintendo.com/'].some(prefix=>url.startsWith(prefix))
+const gameDate=d=>!d?'Без даты':/^\d{4}-\d{2}-\d{2}$/.test(d)?d.split('-').reverse().join('.'):d
+const releaseState=d=>!d?'unknown':/^\d{4}-\d{2}-\d{2}$/.test(d)?(d>window.catalogDate?'next':'out'):(Number(d.slice(-4))>Number(window.catalogDate.slice(0,4))?'next':'unknown')
+function entry(plat,[id,name,front,rear,side,disc,release,publisher,page]){
+ const [img,back,spine,media]=[front,rear,side,disc].map(f=>f&&(f.startsWith('@')?editionJacket(f.slice(1)):isSquare(f)?f:'https://images.launchbox-app.com/'+f))
+ return {plat,id,name,img,back,spine,media,release,publisher,page}
 }
 async function games(plat){
  return db[plat] ||= window.gameCatalog[plat].map(row=>entry(plat,row))
@@ -273,7 +387,8 @@ async function games(plat){
 const editions=[]
 if(window.gameCatalog){
  const platforms=Object.keys(gameCatalog)
- const media=platforms.map(p=>gameCatalog[p].filter(row=>row[5]))
+ const media=platforms.map(p=>gameCatalog[p].filter(row=>row[5]&&(p!=='switch2'||releaseState(row[6])==='out')))
+ for(let j=0;j<platforms.length;j++)if(media[j].length<3)media[j]=gameCatalog[platforms[j]].slice(0,3)
  for(let i=0;i<Math.max(...media.map(a=>a.length));i++)
   media.forEach((a,j)=>{if(a[i])editions.push(entry(platforms[j],a[i]))})
 }
@@ -282,7 +397,11 @@ const norm = t => t.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,''
 
 async function home(){
   const n = ++req, plat = tab, q = norm($('q').value);
-  const match = g => norm(g.name).includes(q);
+  const nintendo=['switch','switch2'].includes(plat)
+  $('nFilters').hidden=!nintendo
+  if(nintendo)$('snapshot').textContent='Каталог на '+gameDate(window.catalogDate)
+  const filter=$('nStatus').value
+  const match = g => (!nintendo||filter==='all'||releaseState(g.release)===filter)&&norm(g.name).includes(q);
   $('msg').textContent = '';
   $('showMore').hidden=true;
   if(plat === 'my'){
@@ -296,6 +415,11 @@ async function home(){
     const all = await games(plat);
     if(n !== req) return;
     const found = all.filter(match);
+    if(nintendo&&$('nSort').value==='abc')found.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))
+    if(nintendo&&$('nSort').value==='recent'){
+      const weight=g=>/^\d{4}-\d{2}-\d{2}$/.test(g.release||'')?g.release:''
+      found.sort((a,b)=>weight(b).localeCompare(weight(a)))
+    }
     let limit=60
     const display=()=>{
      render(mine(plat).filter(match).concat(found.slice(0,limit)))
@@ -308,7 +432,7 @@ async function home(){
 }
 
 function select(k){
-  tab = k;
+  tab = k;$('nStatus').value='all';$('nSort').value='original';
   document.body.style.setProperty('--c', P[k].color);
   [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   $('q').value = '';
@@ -321,26 +445,25 @@ for(const k in P){
 }
 
 $('form').onsubmit = e => { e.preventDefault(); $('q').blur(); home(); };
+$('nStatus').onchange=$('nSort').onchange=home;
 let timer;
 $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(home, 250); };
 
 /* ---------- коробка и распаковка ---------- */
-let game, stage, rx, ry, big = {}, art, audio, W, H;
-// свои записи: tear.mp3, open.mp3, take.mp3, page.mp3, close.mp3 заменяют синтез
-const files = Object.fromEntries(['tear','open','take','page','close'].map(n => [n, new Audio(`data/${n}.mp3`)]));
+let game, stage, big = {}, art, audio, W, H;
 let hiss;
 // кусочек отфильтрованного шума: основа шороха и щелчков
 function noise(at, dur, freq, vol, q=1, to=freq){
   const t = audio.currentTime + at, src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
   src.buffer = hiss; f.type = 'bandpass'; f.Q.value = q;
   f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t+dur);
-  v.gain.setValueAtTime(.001, t); v.gain.exponentialRampToValueAtTime(vol, t+.004); v.gain.exponentialRampToValueAtTime(.001, t+dur);
+  v.gain.setValueAtTime(.001, t); v.gain.exponentialRampToValueAtTime(vol*$('sfx').value/100, t+.004); v.gain.exponentialRampToValueAtTime(.001, t+dur);
   src.connect(f).connect(v).connect(audio.destination); src.start(t, Math.random(), dur);
 }
 function tone(at, dur, freq, vol){
   const t = audio.currentTime + at, o = audio.createOscillator(), v = audio.createGain();
   o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq*.6, t+dur);
-  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t+dur);
+  v.gain.setValueAtTime(vol*$('sfx').value/100, t); v.gain.exponentialRampToValueAtTime(.001, t+dur);
   o.connect(v).connect(audio.destination); o.start(t); o.stop(t+dur);
 }
 const click = (at, freq, vol) => { noise(at, .025, freq, vol, 4); tone(at, .05, freq/9, vol*.4); };
@@ -353,7 +476,8 @@ const SFX = {
 };
 function sound(name){
   try{
-    if(files[name].readyState >= 2) return void files[name].cloneNode().play();
+    if(+$('sfx').value===0)return
+
     audio ||= new AudioContext();
     audio.resume();
     if(!hiss){
@@ -372,31 +496,35 @@ function el(cls, parent, style={}){
 function paint(node, url, size='100% 100%', pos='center'){
   if(url) Object.assign(node.style, {backgroundImage:`url("${url}")`, backgroundSize:size, backgroundPosition:pos});
 }
-const turn = () => {
-  const open = stage > 1;
-  $('box').style.transform = open ? `translateX(${W*.42}px) scale(.82) rotateX(8deg)` : `rotateX(${rx}deg) rotateY(${ry}deg)`;
-};
-
+const turn=()=>inspectCase.pose()
 function build(){
-  const q = P[game.plat]; H = Math.min(innerHeight*.5, Math.max(105,$("stage").clientHeight*.84), 460, innerWidth*.46/q.r); W = H*q.r;
+  const q = P[game.plat]; H = Math.max(120,Math.min(660,$("stage").clientHeight*.9,innerWidth*.83/q.r)); W = H*q.r;
   const D = H*q.t, box = $('box'), p = P[game.plat];
-  box.replaceChildren();
+  box.replaceChildren();$('dlg').style.setProperty('--c',q.color);$('casePlat').textContent=q.name
   Object.assign(box.style, {width:W+'px', height:H+'px'});
   const back = el('f back', box, {transform:`rotateY(180deg) translateZ(${D/2}px)`});
   if(big.back) paint(back, big.back);
-  else back.append(game.name, document.createElement('hr'), 'Задней обложки в базе нет');
-  const spine = el('f', box, {width:D+'px', left:-D/2+'px', transform:'rotateY(-90deg)', backgroundColor:p.color, writingMode:'vertical-rl', fontSize:D*.5+'px', textAlign:'center'});
+  else {back.classList.add('noScan');back.append(node('small',{textContent:'GAME SHELF    /    '+p.name}),node('strong',{textContent:game.name}),node('span',{textContent:'Оборотная обложка недоступна'}))}
+  const spine = el('f edgeCase', box, {width:D+'px', left:-D/2+'px', transform:'rotateY(-90deg)', backgroundColor:p.color, writingMode:'vertical-rl', fontSize:D*.5+'px', textAlign:'center'});
   if(big.spine) paint(spine, big.spine); else spine.textContent = game.name;
-  el('f', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
-  for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f', box, {height:D+'px', top:top+'px', transform:t});
+  el('f edgeCase', box, {width:D+'px', left:W-D/2+'px', transform:'rotateY(90deg)'});
+  for(const [top, t] of [[-D/2,'rotateX(90deg)'], [H-D/2,'rotateX(-90deg)']]) el('f edgeCase', box, {height:D+'px', top:top+'px', transform:t});
   const tray = el('f tray', box, {transform:`translateZ(${D/2-3}px)`, transformStyle:'preserve-3d', backfaceVisibility:'hidden'});
-  paint(el('media ' + (big.media ? 'real' : P[game.plat].media === 'картридж' ? 'cart' : 'disc'), tray), big.media || art, big.media ? 'contain' : 'cover');
+  paint(el('media ' + (big.media ? 'real' : P[game.plat].media === 'картридж' ? 'cart' : 'disc'), tray), big.media || art || big.placeholder, big.media ? 'contain' : 'cover');
   const lid = el('', box); lid.id = 'lid';
   const front = el('f', lid, {transform:`translateZ(${D/2}px)`});
-  paint(front, art, '100% 100%'); if(!art) front.textContent = game.name;
+  paint(front, art || big.placeholder, '100% 100%');
+  if(art&&isSquare(art)){
+   front.classList.add('squareArt');front.style.backgroundSize='100% auto'
+   front.append(node('small',{textContent:p.name}),node('strong',{textContent:game.name}))
+  }
   const inside = el('f paper', lid, {transform:`rotateY(180deg) translateZ(${-D/2+1}px)`});
-  inside.append(game.name, document.createElement('hr'), 'Буклет коллекционера. Приятной игры!');
+  const inset=el('insetArt',inside);paint(inset,art||big.placeholder,'cover')
+  inside.append(node('small',{textContent:p.name+'  /  GAME SHELF'}),node('b',{textContent:game.name}));
   el('f film' + (stage ? ' torn' : ''), lid, {marginTop:0, transform:`translateZ(${D/2+2}px)`});
+  lid.style.transformOrigin='left center '+(D/2-1.5)+'px'
+  for(const [top,a] of [[-1.5,90],[H-1.5,-90]])el('f edgeCase',lid,{height:'3px',top:top+'px',transform:'translateZ('+(D/2-1.5)+'px) rotateX('+a+'deg)'})
+  el('f edgeCase',lid,{left:W-1.5+'px',width:'3px',transform:'translateZ('+(D/2-1.5)+'px) rotateY(90deg)'})
   if(stage > 1) lid.style.transform = 'rotateY(-165deg)';
   if(stage > 2) tray.classList.add('out');
   turn();
@@ -405,8 +533,8 @@ function build(){
 function ui(){
   const m = P[game.plat].media;
   $('step').textContent = ['Сорвать плёнку','Открыть коробку',`Достать ${m}`,'Запаковать заново'][stage];
-  $('hint').textContent = ['Новая, в плёнке. Проведи по ней или нажми кнопку.','Покрути и открой коробку.',`Внутри ${m}.`,'Распаковано!'][stage];
-  $('flip').hidden = stage > 1;
+  $('hint').textContent = ['Вращай коробку мышью или пальцем · Колесо или щипок для масштаба','Плёнка снята · Можно открыть коробку',`Внутри ${m}.`,'Распаковано!'][stage];
+  $('flip').hidden = false;
   $('put').hidden = $('placeGame').hidden = stage < 3;
 }
 // конфетти при распаковке
@@ -424,23 +552,23 @@ function next(){
   if(stage === 1){ document.querySelector('.film').classList.add('torn'); sound('tear'); }
   if(stage === 2){ document.querySelector('#lid').style.transform = 'rotateY(-165deg)'; sound('open'); }
   if(stage === 3){ document.querySelector('.tray').classList.add('out'); sound('take'); burst(); }
-  if(stage === 0){ sound('close'); rx = -6; ry = -28; build(); }
-  turn(); ui();
+  if(stage === 0){ sound('close');  build(); }
+  if(stage===2||stage===0)inspectCase.reset();turn(); ui();
 }
 
 function open(g){
-  releaseMouse();game = g; stage = 0; rx = -6; ry = -28; art = null; big = {}; zoom = 1; $('box').style.scale = 1;
+  releaseMouse();game = g; stage = 0; art = null; big = {placeholder:skyline([...g.name].reduce((n,c)=>n+c.charCodeAt(0),0)%20,g.name).toDataURL()}; 
   $('title').textContent = g.name;
   $('del').hidden = !g.own;
   $('keep').hidden = !!g.own;
   label();
-  $('dlg').showModal(); build(); ui();
-  const get = (url, set) => load(sized(url, 900), i => { if(game === g){ set(i.src); build(); } });
+  $('dlg').showModal(); ui(); build(); inspectCase.reset();
+  const get = (url, set) => load(sized(url, 1400), i => { if(game === g){ set(i.src); build(); } });
   get(g.img, u => art = u);
   for(const k of ['back','spine','media']) get(g[k], u => big[k] = u);
 }
 $('step').onclick = next;
-$('flip').onclick = () => { ry += 180; turn(); };
+
 $('close').onclick = () => $('dlg').close();
 $('dlg').onclose = () => game = null;
 
@@ -466,23 +594,6 @@ function gestures(node, h){
   };
   node.onwheel = e => { e.preventDefault(); h.zoom(e.deltaY < 0 ? 1.12 : .89); };
 }
-let zoom = 1;
-const setZoom = k => { zoom = Math.max(.6, Math.min(3, zoom*k)); $('box').style.scale = zoom; };
-gestures($('stage'), {
-  zoom: setZoom,
-  drag(dx, dy, moved){
-    if(stage === 0){ if(moved > 90) next(); return; }
-    ry += dx*.6; rx = Math.max(-40, Math.min(40, rx-dy*.3)); turn();
-  },
-  tap(){ if(stage) next(); },
-  hover(e){
-    if(e.pointerType !== 'mouse' || stage > 1) return;
-    $('box').style.transform = `rotateX(${rx + (.5-e.clientY/innerHeight)*16}deg) rotateY(${ry + (e.clientX/innerWidth-.5)*30}deg)`;
-  }
-});
-$('plusz').onclick = () => setZoom(1.3);
-$('minusz').onclick = () => setZoom(1/1.3);
-
 /* ---------- просмотр крупно и буклет ---------- */
 let pages = [], at = 0, z = 1, px = 0, py = 0;
 const node = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -510,13 +621,20 @@ $('look').onclick = () => {
 $('book').onclick = async () => {
   const g = game;
   let info;
-  if(/^\d+$/.test(g.id)){
+  if(location.protocol!=='file:'&&/^\d+$/.test(g.id)){
     try{ info = (await (await fetch(`data/info/${g.id % 200}.json`)).json())[g.id]; }catch{}
   }
   if(game !== g) return;
   const [text, dev, date, shots=[]] = info || [];
   const sheet = (...kids) => node('article', {className:'sheet'}, ...kids);
   const list = [sheet(node('h3', {textContent:g.name}), ...(g.img ? [picture(g.img)] : []))];
+  if(String(g.id).startsWith('gs-dungeons-'))list.push(sheet(node('h3',{textContent:g.name}),node('p',{textContent:g.id.endsWith('hero')?'Hero Edition · Базовая игра, Jungle Awakens и Creeping Winter.':'Ultimate Edition · Базовая игра и шесть дополнений.'}),node('p',{textContent:'Обложка оформлена для Game Shelf.'})))
+  if(g.release||g.publisher||g.page){
+    const facts=sheet(node('h3',{textContent:P[g.plat].name}),node('p',{textContent:gameDate(g.release)}))
+    if(g.publisher)facts.append(node('p',{textContent:g.publisher}))
+    if(g.page?.startsWith('/en-gb/')||g.page?.startsWith('/us/store/products/'))facts.append(node('a',{textContent:'Страница Nintendo ↗',href:'https://www.nintendo.com'+g.page,target:'_blank',rel:'noopener noreferrer'}))
+    list.push(facts)
+  }
   if(text) list.push(sheet(node('h3', {textContent:'Об игре'}), node('p', {textContent:text})));
   if(dev || date) list.push(sheet(node('h3', {textContent:'Выходные данные'}), node('p', {textContent:`Разработчик: ${dev || 'неизвестен'}\nДата выхода: ${date || 'неизвестна'}`})));
   for(const f of shots) list.push(sheet(picture('https://images.launchbox-app.com/' + f)));
@@ -641,7 +759,7 @@ document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(b
 /* ---------- комната консолей ---------- */
 // ключ: [название, какие игры принимает, тип заглушки]
 const CONSOLES = {
-  switch:['Switch',['switch'],'hand'], oled:['Switch OLED',['switch'],'hand'], lite:['Switch Lite',['switch'],'hand'], switch2:['Switch 2',['switch'],'hand'],
+  switch:['Switch',['switch'],'hand'], oled:['Switch OLED',['switch'],'hand'], lite:['Switch Lite',['switch'],'hand'], switch2:['Switch 2',['switch2','switch'],'hand'],
   ps4slim:['PS4 Slim',['ps4'],'home'], ps4pro:['PS4 Pro',['ps4'],'home'], ps5:['PS5',['ps4','ps5'],'home'], ps5pro:['PS5 Pro (с дисководом)',['ps4','ps5'],'home'],
   pc:['Игровой ПК',['steam'],'pc'], vita:['PS Vita',['vita'],'hand']
 };
@@ -655,45 +773,48 @@ function setup(){
   const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(2,4,3);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x332244, 1), sun);
   $('scene').append(gl.domElement);
-  R = {scene, cam, gl, dist:4.5, group:null};
+  const rim=new THREE.DirectionalLight(0x97dfff,1.45);rim.position.set(-3,2,-3);scene.add(rim)
+  R = {scene, cam, gl, dist:3.35, group:null};
+  $('centerView').onclick=()=>{R.dist=3.35;R.group.rotation.set(.06,-.34,0)}
   gestures($('scene'), {
     zoom:k => R.dist = Math.max(2, Math.min(9, R.dist/k)),
-    drag(dx, dy){ R.group.rotation.y += dx*.01; R.group.rotation.x = Math.max(-.6, Math.min(1.2, R.group.rotation.x + dy*.008)); }
+    drag(dx,dy){R.group.rotateOnWorldAxis(new THREE.Vector3(0,1,0),dx*.01);R.group.rotateOnWorldAxis(new THREE.Vector3(1,0,0),dy*.01)}
   });
 }
 function frame(t){
   if(!$('room').open) return;
   const {clientWidth:w, clientHeight:h} = $('scene');
-  R.gl.setSize(w, h); R.cam.aspect = w/h; R.cam.updateProjectionMatrix();
-  const d = R.dist*Math.max(1, 1/R.cam.aspect);
+  if(R.width!==w||R.height!==h){R.gl.setSize(w,h);R.width=w;R.height=h} R.cam.aspect = w/h; R.cam.updateProjectionMatrix();
+  const d = R.dist*Math.max(.87, .96/R.cam.aspect);
   R.cam.position.set(0, d*.3, d); R.cam.lookAt(0, .2, 0);
   anim?.(t);
   R.gl.render(R.scene, R.cam);
-  requestAnimationFrame(frame);
+  R.raf=requestAnimationFrame(frame);
 }
 let loading = 0;
-async function pick(key){
-  const [title, , type] = CONSOLES[key], n = ++loading;
-  [...$('models').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
-  if(R.group) R.scene.remove(R.group);
-  anim = null;
-  const group = R.group = new THREE.Group();
-  group.rotation.set(.2, -.4, 0); group.type_ = type; R.scene.add(group);
-  $('roommsg').textContent = `Загружаю ${title}…`;
-  try{
-    if(location.protocol==="file:")throw 0;
-    const gltf = await new Promise((ok, fail) => new THREE.GLTFLoader().load(`data/models/${key}.glb`, ok, undefined, fail));
-    if(n !== loading) return;
-    fit(group, gltf.scene);
-    $('roommsg').textContent = title;
-  }catch{
-    if(n !== loading) return;
-    const model=hardware(key)
-    fit(group,model)
-    $('roommsg').textContent=title
+async function pick(key,compare=false){
+  const [title,,type]=CONSOLES[key],n=++loading,version=modelVersion()
+  R.selected=key
+  for(const b of $('models').children){
+   b.setAttribute('aria-pressed',b.dataset.k===key)
+   if(b.dataset.k===key)b.scrollIntoView({block:'nearest',inline:'nearest'})
   }
-  group.screen=group.getObjectByName('display')
-  $('insert').hidden = !(held && CONSOLES[key][1].includes(held.plat));
+  $('insert').hidden=true;anim=null
+  $('roommsg').textContent='Загружаю '+title+'…'
+  const previous=R.group
+  if(!previous){R.group=new THREE.Group();R.group.rotation.set(.06,-.34,0)}
+  let model
+  try{model=await getHardware(key,version)}
+  catch(e){if(n===loading)$('roommsg').textContent='Модель недоступна';return}
+  if(n!==loading)return
+  const group=new THREE.Group()
+  if(compare&&previous)group.quaternion.copy(previous.quaternion)
+  else group.rotation.set(.06,-.34,0)
+  if(previous)R.scene.remove(previous)
+  group.type_=type;group.userData.version=version;R.scene.add(group);R.group=group
+  fit(group,model);group.screen=group.getObjectByName('display')
+  $('roommsg').textContent=title+' · '+(version==='new'?'Новая':'Старая')+' модель'
+  $('insert').hidden=!(held&&CONSOLES[key][1].includes(held.plat))
 }
 function fit(group, model){
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), k = 2.2/Math.max(size.x,size.y,size.z);
@@ -710,8 +831,8 @@ $('insert').onclick = async () => {
   $('insert').hidden = true;
   const [label3d, cover] = await Promise.all([picture3d(g.media), picture3d(g.img)]);
   if(group !== R.group) return;
-  const item = new THREE.Mesh(disc ? new THREE.CircleGeometry(.42, 48) : new THREE.PlaneGeometry(.42,.5),
-    new THREE.MeshBasicMaterial({map:label3d || cover, transparent:true, side:THREE.DoubleSide}));
+  const item = new THREE.Mesh(disc ? new THREE.CircleGeometry(.42, 48) : new THREE.BoxGeometry(.42,.5,.064),
+    new THREE.MeshBasicMaterial({map:label3d || cover, color:label3d||cover?0xffffff:g.plat==='switch2'?0xda1533:0x393e55, transparent:true, side:THREE.DoubleSide}));
   group.add(item);
   const hand = group.type_ === 'hand';
   let start;
@@ -730,7 +851,7 @@ $('insert').onclick = async () => {
       const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.2*P[g.plat].r, 1.2), screen);
       tv.position.set(group.type_ === 'pc' ? -.3 : 0, .65, -.5); group.add(tv);
     }
-    $('roommsg').textContent = `${g.name} вставлена. Запускается!`;
+    $('roommsg').textContent = `${g.name} · Носитель вставлен`;
   };
 };
 async function openRoom(g, want){
@@ -742,7 +863,7 @@ async function openRoom(g, want){
   $('models').replaceChildren(...keys.map(k => { const b = node('button', {textContent:CONSOLES[k][0], onclick:() => pick(k)}); b.dataset.k = k; return b; }));
   if(!keys.length){ $('roommsg').textContent = 'Для этой игры консоль не выбрана. Открой комнату с главной страницы.'; return; }
   pick(want || keys[0]);
-  requestAnimationFrame(frame);
+  R.raf=requestAnimationFrame(frame);
 }
 $('rooms').onclick = () => openRoom(null);
 $('put').onclick = () => { const g = {...game}; $('dlg').close(); openRoom(g); };
@@ -772,15 +893,9 @@ function device(key, x, y, z){
   const [title,, type] = CONSOLES[key], g = new THREE.Group();
   g.position.set(x,y,z);g.userData.label=title; g.userData.act = () => openRoom(null, key); G.flat.add(g);
   const span=key==='pc'?.77:type==='hand'?.39:.68
-  const install=model=>{
-    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
-    const m={scene:model}
-    const box = new THREE.Box3().setFromObject(m.scene), size = box.getSize(new THREE.Vector3()), k = span/Math.max(size.x,size.y,size.z), c = box.getCenter(new THREE.Vector3());
-    m.scene.scale.multiplyScalar(k); m.scene.position.set(-c.x*k, -box.min.y*k, -c.z*k);
-    g.add(m.scene);G.gl.shadowMap.needsUpdate=G.dirty=true
-  }
-  if(location.protocol==='file:')install(hardware(key))
-  else new THREE.GLTFLoader().load('data/models/'+key+'.glb',m=>install(m.scene),undefined,()=>install(hardware(key)))
+  const unit={group:g,key,span,seq:0}
+  ;(G.devices||=[]).push(unit)
+  G.assets.push(replaceDevice(unit))
 }
 function decorate(){
   const S = G.interior = new THREE.Group();G.flat.add(S);
@@ -944,7 +1059,7 @@ $('overview').onclick=()=>{focusRoom(false);instructions()}
 $('more').onclick=()=>{shelfPage=(shelfPage+1)%Math.ceil(shelfList().length/20);fillGames();$('cabinet').click()}
 function instructions(){
  if(driving)return
- $('worldmsg').textContent=locked()?'T время · L лифт · V авто · WASD · Shift бег · Пробел прыжок · E действие · M карта · P телефон · Esc курсор':matchMedia('(pointer:coarse)').matches?'Свайп для обзора · Коснись коробки или консоли':'Играть — обзор мышью · WASD — ходьба · L — лифт · Esc — курсор'
+ $('worldmsg').textContent=locked()?'WASD   Движение      E   Действие      P   Телефон      Esc   Курсор':'Нажми «Играть» для обзора мышью'
 }
 $('placeGame').onclick=()=>{
  const id=key(game)
@@ -966,20 +1081,20 @@ function buildWorld(){
   G.scene.add(G.ambient=new THREE.HemisphereLight(0xc7d2fe, 0x594073, .92));
   const lamp = new THREE.PointLight(0xfff1dd, .84, 12); lamp.position.set(0,2.7,0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024,1024); lamp.shadow.bias = -.003; G.flat.add(lamp);
   for(const [c,x,z] of [[0xff2bd6,-3,-2.5],[0x22d3ee,3,-2.5],[0xffb366,-3.3,2.6]]){ const l = new THREE.PointLight(c,1.5,5); l.position.set(x,1.8,z); G.flat.add(l); }
-  G.lamp=lamp;G.store=[];decorate();penthouse();initLife();graphics(quality);panorama();gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true;
-  installControls(gl.domElement);town()
+  G.lamp=lamp;G.store=[];G.assets=[];decorate();penthouse();initLife();graphics(quality);panorama();gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true;
+  installControls(gl.domElement)
 }
 let last = 0;
 function walk(t){
   if(!$('world').open) return;
   G.raf=requestAnimationFrame(walk);
   const elapsed=last?Math.min(.5,(t-last)/1000):0,dt=Math.min(.05,elapsed);last=t;
-  if(!active()){G.move={};return;}
-  if(!driving)movePlayer(dt)
+  if(!active()){G.move={};neutral();return;}
+  updateObjects(dt);if(!driving)movePlayer(dt)
   const {clientWidth:w, clientHeight:h} = $('view3d');
   if(G.width!==w||G.height!==h){G.gl.setSize(w,h);G.width=w;G.height=h;} G.cam.aspect = w/h; G.cam.updateProjectionMatrix();
   if(driving)drive(dt)
-  else {G.cam.position.set(G.x, (G.upstairs?floorHeight:0)+1.55+G.lift, G.z); G.cam.rotation.set(G.pitch, G.yaw, 0)}
+  else {G.cam.position.set(G.x, (G.upstairs?floorHeight:0)+(G.seated?1.13:1.55)+G.lift, G.z); G.cam.rotation.set(G.pitch, G.yaw, 0)}
 
   alive(elapsed,t)
   const view=[w,h,G.upstairs,G.x,G.z,G.lift,G.yaw,G.pitch,G.cam.fov].join('/')
@@ -990,15 +1105,15 @@ function walk(t){
   G.dusk.position.copy(G.cam.position)
   if(G.sky){G.sky.visible=false;G.sky.position.copy(G.cam.position)}
   if(G.buildings)for(const b of G.buildings)b.visible=b.position.distanceToSquared(G.cam.position)<[69*69,96*96,131*131][quality]
-  if(G.z>6&&Math.abs(G.z-17)<16&&Math.abs(G.x-8)<20&&G.store.length)G.store.splice(0).forEach(load=>load())
+
   const here=zone()
   $('zone').textContent=G.upstairs?'24 этаж · '+here:here
   G.view=view;G.dirty=false
-  G.gl.render(G.scene, G.cam);
+  roadReflection(t);G.gl.render(G.scene, G.cam);projectTV()
   if(driving)return
   if(G.hitView===view && !G.refreshHit && t-(G.hitTime||0)<500)return
   G.hitTime=t;G.hitView=view;G.refreshHit=false
-  const hit=target()
+  const hit=target();statusHUD(hit)
   const button=here==='Магазин'?(hit?.userData.stock?'Взять бесплатно':'Выбрать игру'):G.unpackLabel
   if($('unpack').textContent!==button)$('unpack').textContent=button
   $('aim').classList.toggle('hot',!!hit)
@@ -1006,13 +1121,6 @@ function walk(t){
   if($('action').textContent!==action)$('action').textContent=action
 
 }
-$('mode').onclick = async () => {
-  if(!world.open)world.showModal(); $('worldmsg').textContent = 'Строю комнату…';
-  try{ await engine(); if(!G) buildWorld(); }
-  catch(e){console.error(e);G=null;$('view3d').replaceChildren();$('worldmsg').textContent='Не удалось открыть 3D. Включи WebGL или выбери 2D в меню.';return}
-  fillGames(); instructions();if(showPlaced)$('cabinet').click();showPlaced=false;
-  cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(walk);
-};
 $('world').onclose=()=>{if(G){park();releaseMouse();cancelAnimationFrame(G.raf)}};
 $('exit').onclick = () => $('world').close();
 document.querySelectorAll('[data-m]').forEach(b => {
@@ -1058,7 +1166,7 @@ $('del').onclick = () => {
 $('keep').onclick = () => {
   const has = saved.some(g => key(g) === key(game));
   const list = has ? saved.filter(g => key(g) !== key(game))
-    : [{id:game.id, name:game.name, plat:game.plat, img:game.img, back:game.back, spine:game.spine, media:game.media}, ...saved];
+    : [{id:game.id, name:game.name, plat:game.plat, img:game.img, back:game.back, spine:game.spine, media:game.media,release:game.release,publisher:game.publisher,page:game.page}, ...saved];
   try{ localStorage.setItem('saved-games', JSON.stringify(list)); }
   catch{ $('hint').textContent = 'Не получилось сохранить: память браузера заполнена или закрыта.'; return; }
   saved = list; label(); if(G){shelfPage=0;fillGames()}
@@ -1070,5 +1178,5 @@ $('keep').onclick = () => {
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 select('ps5');
 </script>
-<script src="data/ui.js"></script></body>
+<script src="data/inspect.js"></script><script src="data/radio.js"></script><script src="data/ui.js"></script><script src="data/modelSets.js"></script><script src="data/play.js"></script><script src="data/objects.js"></script><script src="data/tv.js"></script></body>
 </html>
